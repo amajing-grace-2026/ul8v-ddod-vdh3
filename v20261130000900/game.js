@@ -24,13 +24,28 @@
   }
 
   // ---------- simpan ----------
-  function muatSimpan() { try { return JSON.parse(localStorage.getItem(KUNCI_SIMPAN)); } catch (e) { return null; } }
-  function simpan() { try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ p: g.p, mute: mute })); } catch (e) { /* incognito/penuh */ } }
-  function hapusSimpan() { try { localStorage.removeItem(KUNCI_SIMPAN); } catch (e) { /* abaikan */ } }
+  // Simpanan memakai kunci tetap per alamat situs, jadi update game TIDAK menghapusnya.
+  // Salinan kedua (KUNCI_CADANGAN) dipakai bila simpanan utama rusak.
+  var KUNCI_CADANGAN = KUNCI_SIMPAN + '-cadangan';
+  function bacaKunci(k) { try { var s = JSON.parse(localStorage.getItem(k)); return s && s.p ? s : null; } catch (e) { return null; } }
+  function muatSimpan() { return bacaKunci(KUNCI_SIMPAN) || bacaKunci(KUNCI_CADANGAN); }
+  function simpan() {
+    try {
+      var lama = localStorage.getItem(KUNCI_SIMPAN);
+      if (lama) localStorage.setItem(KUNCI_CADANGAN, lama);
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ p: g.p, mute: mute, disimpan: Date.now() }));
+    } catch (e) { /* incognito/penuh */ }
+  }
+  function mintaSimpanPermanen() { // supaya browser (terutama iPhone) tidak menghapus data saat ruang penuh/lama tidak dibuka
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (ok) { g.permanen = ok; }); } catch (e) { /* abaikan */ }
+  }
+  function hapusSimpan() { try { localStorage.removeItem(KUNCI_SIMPAN); localStorage.removeItem(KUNCI_CADANGAN); } catch (e) { /* abaikan */ } }
   var simpanan = muatSimpan();
   var KUNCI_SETELAN = 'amj-warung-kopi-naik-kelas-setelan';
   var setelan = (function () { try { return JSON.parse(localStorage.getItem(KUNCI_SETELAN)) || {}; } catch (e) { return {}; } })();
-  function simpanSetelan() { try { localStorage.setItem(KUNCI_SETELAN, JSON.stringify({ mute: mute, musik: laguId, zoom: g.zoom })); } catch (e) { /* abaikan */ } }
+  function simpanSetelan() { try { localStorage.setItem(KUNCI_SETELAN, JSON.stringify({ mute: mute, musik: laguId, zoom: g.zoom, volMusik: volMusik, volEfek: volEfek, petunjuk: petunjuk })); } catch (e) { /* abaikan */ } }
+  var volMusik = setelan.volMusik != null ? setelan.volMusik : 0.7, volEfek = setelan.volEfek != null ? setelan.volEfek : 0.8;
+  var petunjuk = setelan.petunjuk || 'selalu'; // 'selalu' = resep selalu tampil di gelembung, 'hafal' = hilang setelah disajikan 3x
   var mute = setelan.mute != null ? !!setelan.mute : !!(simpanan && simpanan.mute);
 
   // ---------- suara prosedural ----------
@@ -39,18 +54,32 @@
     if (S.ok || S.gagal) return;
     try {
       var a = new (window.AudioContext || window.webkitAudioContext)();
-      var m = a.createGain(); m.connect(a.destination);
-      var mus = a.createGain(); mus.gain.value = 0.55; mus.connect(m);
+      var kp = a.createDynamicsCompressor(); kp.connect(a.destination); // cegah pecah saat musik + efek keras
+      var m = a.createGain(); m.connect(kp);
+      var sfx = a.createGain(); sfx.connect(m);
+      var mus = a.createGain(); mus.connect(m);
       var nb = a.createBuffer(1, a.sampleRate, a.sampleRate), nd = nb.getChannelData(0);
       for (var i = 0; i < nd.length; i++) nd[i] = acak(i + 77) * 2 - 1;
-      S = { ok: true, a: a, m: m, mus: mus, noise: nb };
+      S = { ok: true, a: a, m: m, mus: mus, sfx: sfx, noise: nb };
+      aturVolume();
       suaraMute(mute);
       musikMulai();
     } catch (e) { S = { gagal: true }; }
   }
+  // musik dibuat dari nada-nada lembut, jadi butuh penguatan lebih besar daripada efek
+  function aturVolume() {
+    if (S.ok) { S.mus.gain.value = volMusik * 1.8; S.sfx.gain.value = volEfek * 0.9; }
+    document.querySelectorAll('.vol-musik').forEach(function (r) { r.value = Math.round(volMusik * 100); r.nextElementSibling.textContent = Math.round(volMusik * 100) + '%'; });
+    document.querySelectorAll('.vol-efek').forEach(function (r) { r.value = Math.round(volEfek * 100); r.nextElementSibling.textContent = Math.round(volEfek * 100) + '%'; });
+  }
+  document.querySelectorAll('.vol-musik').forEach(function (r) { r.addEventListener('input', function () { suaraInit(); volMusik = r.value / 100; aturVolume(); simpanSetelan(); }); });
+  document.querySelectorAll('.vol-efek').forEach(function (r) {
+    r.addEventListener('input', function () { suaraInit(); volEfek = r.value / 100; aturVolume(); simpanSetelan(); });
+    r.addEventListener('change', function () { bunyi.denting(); }); // contoh bunyi
+  });
   function suaraMute(v) {
     mute = v; $('btn-suara').classList.toggle('mati', v);
-    if (S.ok) S.m.gain.value = v ? 0 : 0.5;
+    if (S.ok) S.m.gain.value = v ? 0 : 1;
     simpanSetelan();
   }
 
@@ -132,13 +161,16 @@
     if (S.ok) { if (S.a.state === 'suspended') S.a.resume(); M.langkah = 0; M.waktu = S.a.currentTime + 0.05; }
   }
   document.querySelectorAll('.btn-musik').forEach(function (b) { b.onclick = gantiLagu; });
-  labelMusik();
+  labelMusik(); aturVolume();
+  function labelPetunjuk() { $('btn-petunjuk').textContent = 'Petunjuk resep: ' + (petunjuk === 'hafal' ? 'hilang setelah hafal' : 'selalu tampil'); }
+  $('btn-petunjuk').onclick = function () { petunjuk = petunjuk === 'hafal' ? 'selalu' : 'hafal'; labelPetunjuk(); simpanSetelan(); };
+  labelPetunjuk();
   function nada(f1, f2, dur, tipe, vol, tunda) {
     if (!S.ok || mute) return;
     var a = S.a, t = a.currentTime + (tunda || 0), o = a.createOscillator(), gn = a.createGain();
     o.type = tipe || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur);
     gn.gain.setValueAtTime(vol || 0.2, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(gn); gn.connect(S.m); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(gn); gn.connect(S.sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   var bunyi = {
     bahan: function () { nada(900, 700, 0.06, 'triangle', 0.12); },
@@ -160,6 +192,11 @@
   function tahap() { return C.tahap[g.p.tahap]; }
   function punya(id) { return !!g.p.punya[id]; }
   function diKafe() { return !!(g.p && g.p.tahap >= 3); }
+  var PEMILIK = {}; C.pemilik.forEach(function (o) { PEMILIK[o.id] = o; });
+  function pemilik() { return g.p && g.p.pemilik ? PEMILIK[g.p.pemilik] : null; }
+  function efek(k) { var o = pemilik(); return o && o.efek[k] ? o.efek[k] : 1; }
+  function hargaBahan(b) { return Math.round((b.beli || 0) * efek('bahan')); }
+  function sewaHarian(t) { return Math.round((t || tahap()).sewa * efek('sewa') / 500) * 500; }
   function syaratOk(s) {
     if (!s) return true;
     if (s.indexOf('menu:') === 0) return !!g.p.menu[s.slice(5)];
@@ -183,7 +220,7 @@
     return batas(C.kafeAntreDasar + g.p.kafe.meja - kotor, 2, C.kafeAntreMaks);
   }
   function diskonHariIni() { return g.iklanHari && g.iklanHari.diskon ? g.iklanHari.diskon : 0; }
-  function hargaJual(m) { return Math.round(m.harga * tahap().hargaKali * (1 - diskonHariIni()) / 500) * 500; }
+  function hargaJual(m) { return Math.round(m.harga * tahap().hargaKali * efek('harga') * (EV && m.id === EV.menu ? 1 + EV.hargaNaik : 1) * (1 + C.ngHarga * (g.p.ng || 0)) * (1 - diskonHariIni()) / 500) * 500; }
   function rapikanProgres(p) { // simpanan lama -> lengkapi data baru
     if (!p.kafe) p.kafe = { meja: 1, dekor: 0, dapur: false };
     if (!p.staf) p.staf = { kasir: null, barista: null, pelayan: null };
@@ -191,20 +228,56 @@
     if (!p.pakaiKemarin) p.pakaiKemarin = {};
     if (p.belanjaMalam == null) p.belanjaMalam = 0;
     if (p.iklan === undefined) p.iklan = null;
+    if (!p.langganan) p.langganan = {};
     return p;
   }
 
-  function mulaiBaru() { g.p = rapikanProgres(progresBaru()); hapusSimpan(); mulaiHari(); }
+  function mulaiBaru(idPemilik, opsi) {
+    opsi = opsi || {}; mintaSimpanPermanen(); g.p = rapikanProgres(progresBaru()); g.p.pemilik = idPemilik || null;
+    g.p.mode = opsi.mode || 'cerita'; g.p.ng = opsi.ng || 0; g.p.uang += C.ngModal * g.p.ng; if (idPemilik) { stat().pemilik[idPemilik] = 1; simpanCapaian(); } hapusSimpan(); mulaiHari(); }
+  var pilihMode = 'cerita', pilihNG = 0;
+  function ngTersedia() { return Math.min(C.ngMaks, stat().selesai || 0); }
+  function renderOpsiMain() {
+    var box = $('opsi-main'), maksNG = ngTersedia(), h = '';
+    h += '<div class="baris-opsi">Mode: <button data-mode="cerita" class="' + (pilihMode === 'cerita' ? 'aktif' : '') + '">Cerita 30 hari</button><button data-mode="bebas" class="' + (pilihMode === 'bebas' ? 'aktif' : '') + '">Tanpa batas</button></div>';
+    h += '<div class="ket">' + (pilihMode === 'bebas' ? 'Tanpa batas: tidak ada hari ke-30, bermain sampai bangkrut atau sesukamu.' : 'Cerita: capai Kafe di ruko sebelum hari ke-30.') + '</div>';
+    if (maksNG > 0) {
+      h += '<div class="baris-opsi">New Game+: ';
+      for (var i = 0; i <= maksNG; i++) h += '<button data-ng="' + i + '" class="' + (pilihNG === i ? 'aktif' : '') + '">' + (i ? i : 'Off') + '</button>';
+      h += '</div><div class="ket">' + (pilihNG ? 'NG+' + pilihNG + ': modal +' + rupiah(C.ngModal * pilihNG) + ', harga +' + Math.round(C.ngHarga * pilihNG * 100) + '%, tamu ' + Math.round(C.ngSabar * pilihNG * 100) + '% kurang sabar.' : 'Kamu sudah tamat ' + (stat().selesai || 0) + ' kali. Pilih level New Game+ untuk tantangan lebih.') + '</div>';
+    } else h += '<div class="ket">New Game+ terbuka setelah kamu menamatkan permainan tanpa bangkrut.</div>';
+    box.innerHTML = h;
+    box.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { pilihMode = b.dataset.mode; renderOpsiMain(); }; });
+    box.querySelectorAll('[data-ng]').forEach(function (b) { b.onclick = function () { pilihNG = +b.dataset.ng; renderOpsiMain(); }; });
+  }
+  function bukaPilihPemilik(ng) {
+    if (ng != null) pilihNG = Math.min(ng, ngTersedia());
+    if (pilihNG > ngTersedia()) pilihNG = 0;
+    renderOpsiMain();
+    var box = $('daftar-pemilik'); box.innerHTML = '';
+    C.pemilik.forEach(function (o) {
+      var k = el('button', 'kartu-pemilik', '<canvas width="84" height="96"></canvas><span><b>' + o.nama + '</b> <i>' + o.julukan + '</i><em>' + o.buff + '</em>' + o.cerita + '</span>');
+      k.onclick = function () { suaraInit(); mulaiBaru(o.id, { mode: pilihMode, ng: pilihNG }); };
+      box.appendChild(k);
+      gambarPotret(k.querySelector('canvas'), o.rupa);
+    });
+    $('pemilik').scrollTop = 0;
+    g.layar = 'pemilik'; tampil();
+  }
+  $('btn-ngplus').onclick = function () { bukaPilihPemilik(ngTersedia()); };
+  $('btn-batal-pemilik').onclick = function () { g.layar = 'judul'; tampil(); };
   function lanjutSimpanan() {
+    mintaSimpanPermanen();
     g.p = rapikanProgres(simpanan.p);
     if (g.p.lapTerakhir) { g.lap = g.p.lapTerakhir; bukaMalam(); } else mulaiHari();
   }
 
   function pilihKejadian() {
     if (g.p.hari <= 2) return C.kejadian[0];
-    var total = 0; C.kejadian.forEach(function (k) { total += k.bobot; });
+    var bobotK = function (k) { return k.bobot * (EV && EV.hujanBobot && k.id === 'hujan' ? EV.hujanBobot : 1); };
+    var total = 0; C.kejadian.forEach(function (k) { total += bobotK(k); });
     var r = RNG.range(0, total);
-    for (var i = 0; i < C.kejadian.length; i++) { r -= C.kejadian[i].bobot; if (r <= 0) return C.kejadian[i]; }
+    for (var i = 0; i < C.kejadian.length; i++) { r -= bobotK(C.kejadian[i]); if (r <= 0) return C.kejadian[i]; }
     return C.kejadian[0];
   }
 
@@ -215,7 +288,10 @@
     g.bosJadwal = g.p.hari >= C.bosMulaiHari && acak(g.p.hari * 13 + 2) < C.bosPeluang ? C.hariDetik * (0.15 + acak(g.p.hari * 13 + 1) * 0.5) : -1;
     g.hitungDatang = 1.5; g.baristaHitung = 0;
     g.lap = { hari: g.p.hari, kejadian: g.kejadian.id, penjualan: 0, tip: 0, modal: 0, buang: 0, sewa: 0, gaji: 0, dilayani: 0, pergi: 0, batal: 0, salah: 0, barista: 0, bonus: 0,
-      kafe: diKafe(), belanja: 0, biayaIklan: 0, kasHilang: 0, habis: 0, salahStaf: 0, pakai: {}, habisBahan: {}, makanan: 0 };
+      kafe: diKafe(), belanja: 0, biayaIklan: 0, kasHilang: 0, habis: 0, salahStaf: 0, pakai: {}, habisBahan: {}, makanan: 0,
+      menuSaji: {}, cepat: 0, misiHadiah: 0, capaianHadiah: 0, tetap: [] };
+    g.jadwalTetap = jadwalLangganan(); g.jadwalVip = jadwalVip(); g.latte = null; g.kombo = 0; g.komboT = 0;
+    g.misi = buatMisi(); g.lap.misi = g.misi;
     g.iklanHari = null; g.target = null; g.racikTab = 'minum'; g.pelayanHitung = 0; g.pelayanTugas = -1; g.pelayanTunggu = 0;
     if (diKafe()) {
       g.meja = mejaList(3, false, punya).map(function () { return { kotor: false }; });
@@ -230,6 +306,8 @@
     } else g.meja = [];
     buatTombolBahan(); renderGelas();
     toast('Hari ' + g.p.hari + ' - ' + g.kejadian.nama + '. ' + g.kejadian.ket, 3.2);
+    tampilMisi(6);
+    if (!manual) terapkanBonusHarian();
     tampil();
   }
 
@@ -241,14 +319,15 @@
     var rep = 1 + C.repPengaruhDatang * (0.5 - g.p.rep / 100);
     var kafe = 1;
     if (diKafe()) kafe = (1 - C.dekorDatang * g.p.kafe.dekor) / (g.iklanHari ? g.iklanHari.kali : 1);
-    return tahap().datangTiap * kali * rep * kafe * (punya('neon') ? C.neonKali : 1) * RNG.range(1 - C.datangAcak, 1 + C.datangAcak);
+    return tahap().datangTiap * kali * rep * kafe * eventKaliDatang() / efek('datang') * (punya('neon') ? C.neonKali : 1) * RNG.range(1 - C.datangAcak, 1 + C.datangAcak);
   }
   function sabarKasir() {
     var k = g.p.staf.kasir;
     if (!diKafe()) return 1;
     return k ? 0.95 + 0.04 * (k.cepat + k.ramah) : C.tanpaKasirSabar;
   }
-  function tambahPelanggan(diam) {
+  function tambahPelanggan(diam, opsi) {
+    opsi = opsi || {}; var tt = opsi.tetap ? LANGGANAN[opsi.tetap] : null;
     if (g.antre.length >= kapasitas()) {
       if (!diam) { // antrean penuh: pelanggan batal datang
         g.lap.batal++; g.p.rep = batas(g.p.rep - C.repBatal * (diKafe() ? C.repBatalKafe : 1), 0, 100);
@@ -257,14 +336,17 @@
       return false;
     }
     var pilihan = C.menu.filter(menuBisa);
+    var fav = tt ? tt.favorit.filter(function (id) { return MENU[id] && menuBisa(MENU[id]); }) : [];
     var adaMakan = pilihan.some(function (m) { return m.makanan; });
-    if (adaMakan) { var mauMakan = RNG.next() < C.makananPeluang; pilihan = pilihan.filter(function (m) { return !!m.makanan === mauMakan; }); }
+    if (opsi.vip) { if (!menuBisa(MENU[C.latte.menu])) return false; pilihan = [MENU[C.latte.menu]]; }
+    else if (fav.length) pilihan = [MENU[fav[(g.p.langganan[tt.id] || 0) % fav.length]]];
+    else if (adaMakan) { var mauMakan = RNG.next() < C.makananPeluang; pilihan = pilihan.filter(function (m) { return !!m.makanan === mauMakan; }); }
     var bobot = pilihan.map(function (m) {
-      return g.kejadian.id === 'hujan' && m.resep.indexOf('es') < 0 ? 2 : 1;
+      return (g.kejadian.id === 'hujan' && m.resep.indexOf('es') < 0 ? 2 : 1) * (EV && m.id === EV.menu ? EV.bobotMenu : 1);
     });
     var total = bobot.reduce(function (a, b) { return a + b; }, 0), r = RNG.range(0, total), m = pilihan[0];
     for (var i = 0; i < pilihan.length; i++) { r -= bobot[i]; if (r <= 0) { m = pilihan[i]; break; } }
-    var sabar = (C.sabarDasar + Math.max(0, m.resep.length - 2) * 3) * (punya('speaker') ? C.sabarSpeakerKali : 1) * g.kejadian.sabarKali * sabarKasir();
+    var sabar = (C.sabarDasar + Math.max(0, m.resep.length - 2) * 3) * (punya('speaker') ? C.sabarSpeakerKali : 1) * g.kejadian.sabarKali * sabarKasir() * efek('sabar') * (tt ? C.langganan.sabarKali : 1) * (opsi.vip ? C.latte.sabarKali : 1) * (1 - C.ngSabar * (g.p.ng || 0));
     idPel++;
     var kosong = m.resep.filter(function (b) { return pakaiStok(BAHAN[b]) && stok(b) <= 0; });
     if (kosong.length) { // bahan habis: tamu kecewa dan pergi
@@ -276,7 +358,7 @@
       return false;
     }
     var no = 1; while (g.antre.some(function (q) { return q.no === no; })) no++; // nomor terkecil yang belum dipakai
-    g.antre.push({ id: idPel, no: no, menu: m.id, sabar: sabar, sabarMaks: sabar, warna: WARNA_BAJU[RNG.int(0, WARNA_BAJU.length - 1)], rupa: rupaDari(idPel), vx: 1.2 + g.antre.length + (acak(idPel) < 0.5 ? -2.4 : 2.4), vy: 5.35, jalan: 0 });
+    g.antre.push({ id: idPel, no: no, menu: m.id, sabar: sabar, sabarMaks: sabar, tetap: tt ? tt.id : null, vip: !!opsi.vip, warna: opsi.vip ? RUPA_VIP.baju : tt ? tt.rupa.baju : WARNA_BAJU[RNG.int(0, WARNA_BAJU.length - 1)], rupa: opsi.vip ? RUPA_VIP : tt ? tt.rupa : rupaDari(idPel), vx: 1.2 + g.antre.length + (acak(idPel) < 0.5 ? -2.4 : 2.4), vy: 5.35, jalan: 0 });
     return true;
   }
 
@@ -305,6 +387,7 @@
     g.target = g.antre[(i + arah + g.antre.length) % g.antre.length].id;
   }
   function salahSaji(p, olehStaf) {
+    if (!olehStaf) putusKombo('salah saji');
     g.lap.salah++; if (olehStaf) g.lap.salahStaf++;
     g.p.rep = batas(g.p.rep - C.repSalahSaji, 0, 100);
     p.sabar = Math.max(1, p.sabar - p.sabarMaks * C.salahSajiSabar);
@@ -322,6 +405,7 @@
     if (diKafe()) { // di kafe: sajikan ke tamu yang dipilih
       var t = tamuTarget();
       if (!t) { toast('Belum ada tamu', 1.2); return; }
+      if (cocok(MENU[t.menu].resep, g.gelas) && t.vip) { mulaiLatte(t); return; }
       if (cocok(MENU[t.menu].resep, g.gelas)) layani(t, false); else { salahSaji(t, false); g.lap.buang += g.gelas.reduce(function (s, b) { return s + (BAHAN[b].beli || 0); }, 0); }
       g.gelas = []; renderGelas();
       return;
@@ -333,9 +417,10 @@
     }
     if (!pilih) {
       g.lap.salah++; g.p.rep = batas(g.p.rep - C.repSalah, 0, 100);
-      buang(); bunyi.salah(); toast('Tidak ada yang pesan racikan itu', 1.4);
+      buang(); bunyi.salah(); putusKombo(); toast('Tidak ada yang pesan racikan itu', 1.4);
       return;
     }
+    if (pilih.vip) { mulaiLatte(pilih); return; }
     layani(pilih, false);
     g.gelas = []; renderGelas();
   }
@@ -343,23 +428,32 @@
     var m = MENU[p.menu], harga = hargaJual(m), sisa = p.sabar / p.sabarMaks;
     var tipKali = 1;
     if (diKafe()) { var pl = g.p.staf.pelayan; tipKali = 1 + C.dekorTip * g.p.kafe.dekor + (pl ? 0.03 * pl.ramah : 0); }
+    if (p.tetap) tipKali *= C.langganan.tipKali;
+    if (p.latteKali) tipKali *= p.latteKali;
+    if (!olehBarista) { g.kombo = g.kombo && g.waktu - g.komboT <= C.komboJeda ? g.kombo + 1 : 1; g.komboT = g.waktu; g.lap.komboMaks = Math.max(g.lap.komboMaks || 0, g.kombo); tipKali *= komboKali(); }
     var tip = olehBarista ? 0 : Math.round(harga * C.tipMaks * tipKali * batas((sisa - 0.3) / 0.7, 0, 1) * (0.5 + g.p.rep / 200) / 100) * 100;
-    var modal = diKafe() ? 0 : Math.round(harga * C.modalPersen); // di kafe modal sudah dibayar lewat stok
+    var modal = diKafe() ? 0 : Math.round(harga * C.modalPersen * efek('bahan')); // di kafe modal sudah dibayar lewat stok
     var kali = g.boost ? g.boost.kali : 1, dapat = Math.round((harga + tip) * kali);
     var ks = g.p.staf.kasir, hilang = diKafe() && ks ? Math.round(dapat * C.kasirBocor * (5 - ks.teliti) / 100) * 100 : 0;
     g.p.uang += dapat - modal - hilang; g.lap.bonus += dapat - harga - tip; g.lap.kasHilang += hilang;
     g.lap.penjualan += harga; g.lap.tip += tip; g.lap.modal += modal; g.lap.dilayani++;
     if (m.makanan) g.lap.makanan++;
+    g.lap.menuSaji[m.id] = (g.lap.menuSaji[m.id] || 0) + 1; if (!olehBarista && sisa > 0.6) g.lap.cepat++; stat().gelas++;
     if (olehBarista) g.lap.barista++; else g.p.hafal[m.id] = (g.p.hafal[m.id] || 0) + 1;
     g.p.rep = batas(g.p.rep + (C.repDilayani + (!olehBarista && sisa > 0.6 ? C.repCepat : 0)) * (diKafe() ? C.repKafeKali : 1), 0, 100);
     var idx = g.antre.indexOf(p); g.antre.splice(idx, 1);
     teksMelayang('+' + rupiah(dapat) + (kali > 1 ? ' (x' + kali + ')' : tip ? ' (tip)' : ''), p.vx, p.vy, kali > 1 ? '#ffd27a' : '#b9e6a0');
     bunyi.denting(); bunyi.kasir(); pulang(p, 'puas');
+    if (p.tetap) akrabTetap(p, true);
+    if (!olehBarista) umumkanKombo(p);
+    cekMisi(false);
   }
   function pelangganPergi(p) {
     var idx = g.antre.indexOf(p); g.antre.splice(idx, 1);
     g.lap.pergi++; g.p.rep = batas(g.p.rep - C.repPergi * (diKafe() ? C.repPergiKafe : 1), 0, 100);
     teksMelayang('Pergi! -reputasi', p.vx, p.vy, '#ff9b8a'); bunyi.pergi(); pulang(p, 'marah');
+    if (p.tetap) akrabTetap(p, false);
+    putusKombo('tamu pergi');
   }
 
   // ---------- gerak visual pelanggan (tidak memengaruhi hitungan gameplay) ----------
@@ -397,13 +491,401 @@
     }
   }
 
+  // ---------- data & cadangan (kode bisa dipindah ke HP lain / alamat baru) ----------
+  var AWALAN_KODE = 'WKNK1.', layarSebelumData = 'judul';
+  function buatKode() {
+    var s = muatSimpan(); if (!s) return null;
+    var isi = JSON.stringify({ s: s, setelan: setelan, capaian: capaian, dibuat: Date.now() });
+    return AWALAN_KODE + btoa(unescape(encodeURIComponent(isi)));
+  }
+  function bacaKode(kode) {
+    kode = (kode || '').replace(/\s+/g, '');
+    if (kode.indexOf(AWALAN_KODE) !== 0) return null;
+    try { var d = JSON.parse(decodeURIComponent(escape(atob(kode.slice(AWALAN_KODE.length))))); return d && d.s && d.s.p && d.s.p.hari ? d : null; } catch (e) { return null; }
+  }
+  function pulihkan(kode) {
+    var d = bacaKode(kode);
+    if (!d) return 'Kode tidak valid. Pastikan disalin lengkap, diawali ' + AWALAN_KODE;
+    var kini = muatSimpan();
+    if (kini && g.konfirmPulih !== kode) { g.konfirmPulih = kode; return 'Progres di HP ini (Hari ' + kini.p.hari + ') akan diganti cadangan (Hari ' + d.s.p.hari + '). Tekan Pulihkan sekali lagi untuk yakin.'; }
+    g.konfirmPulih = null;
+    try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(d.s)); } catch (e) { return 'Gagal menyimpan: ruang penyimpanan browser penuh atau mode penyamaran.'; }
+    simpanan = muatSimpan(); rapikanProgres(simpanan.p);
+    if (d.capaian && d.capaian.dapat) { // gabungkan pencapaian: ambil yang terbanyak
+      Object.keys(d.capaian.dapat).forEach(function (k) { if (!capaian.dapat[k]) capaian.dapat[k] = d.capaian.dapat[k]; });
+      ['gelas', 'bos', 'misi', 'bangkrut'].forEach(function (k) { capaian.stat[k] = Math.max(capaian.stat[k] || 0, (d.capaian.stat || {})[k] || 0); });
+      Object.keys((d.capaian.stat || {}).pemilik || {}).forEach(function (k) { capaian.stat.pemilik[k] = 1; });
+      simpanCapaian(); labelCapaian();
+    }
+    return 'OK';
+  }
+  function statusData() {
+    var s = muatSimpan();
+    $('data-status').textContent = s ? 'Simpanan sekarang: Hari ' + s.p.hari + ' - ' + C.tahap[s.p.tahap].nama + ' - ' + rupiah(s.p.uang) + '.' : 'Belum ada progres tersimpan di HP ini.';
+  }
+  function bukaData() {
+    if (g.layar === 'data') return;
+    layarSebelumData = g.layar; g.layar = 'data'; $('kode-data').value = ''; statusData(); tampil();
+  }
+  document.querySelectorAll('.btn-data').forEach(function (b) { b.onclick = bukaData; });
+  $('btn-tutup-data').onclick = function () { g.layar = layarSebelumData; tampil(); };
+  $('btn-buat-kode').onclick = function () {
+    var k = buatKode();
+    $('kode-data').value = k || ''; toast(k ? 'Kode cadangan dibuat. Salin atau unduh.' : 'Belum ada progres untuk dicadangkan.', 2);
+  };
+  $('btn-salin-kode').onclick = function () {
+    var t = $('kode-data'); if (!t.value) t.value = buatKode() || '';
+    if (!t.value) return;
+    t.select();
+    var ok = function () { toast('Kode disalin', 1.4); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { try { document.execCommand('copy'); ok(); } catch (e) { /* abaikan */ } });
+    else { try { document.execCommand('copy'); ok(); } catch (e) { /* abaikan */ } }
+  };
+  $('btn-unduh-kode').onclick = function () {
+    var k = $('kode-data').value || buatKode(); if (!k) return toast('Belum ada progres untuk dicadangkan.', 2);
+    var s = muatSimpan(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([k], { type: 'text/plain' }));
+    a.download = 'warung-kopi-cadangan-hari-' + s.p.hari + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  function selesaiPulih(hasil) {
+    if (hasil !== 'OK') { toast(hasil, 2.6); return; }
+    toast('Progres dipulihkan!', 2); statusData();
+    g.layar = 'judul'; tampil();
+  }
+  $('btn-pulihkan').onclick = function () { selesaiPulih(pulihkan($('kode-data').value)); };
+  $('btn-pilih-file').onclick = function () { $('file-data').click(); };
+  $('file-data').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { selesaiPulih(pulihkan(String(r.result))); }; r.readAsText(f);
+    this.value = '';
+  };
+
+  // ---------- pelanggan tetap ----------
+  var LANGGANAN = {}; C.langganan.orang.forEach(function (o) { LANGGANAN[o.id] = o; });
+  function jadwalLangganan() {
+    var h = g.p.hari, L = C.langganan, n = L.perHari[0] + Math.floor(acak(h * 17 + 3) * (L.perHari[1] - L.perHari[0] + 1)), ids = [];
+    for (var i = 0; ids.length < n && i < 30; i++) { var o = L.orang[Math.floor(acak(h * 23 + i * 7) * L.orang.length)]; if (ids.indexOf(o.id) < 0) ids.push(o.id); }
+    return ids.map(function (id, k) { return { id: id, waktu: C.hariDetik * (0.12 + 0.65 * acak(h * 29 + k * 11)), datang: false }; });
+  }
+  // ---------- tamu VIP & mini-game latte art ----------
+  function jadwalVip() {
+    var LT = C.latte, h = g.p.hari;
+    if (g.p.tahap < LT.tahapMin || !g.p.menu[LT.menu]) return [];
+    var n = LT.perHari[0] + Math.floor(acak(h * 41 + 9) * (LT.perHari[1] - LT.perHari[0] + 1)), a = [];
+    for (var i = 0; i < n; i++) a.push({ waktu: C.hariDetik * (0.2 + 0.6 * acak(h * 43 + i * 5)), datang: false });
+    return a;
+  }
+  var RUPA_VIP = { kulit: '#f1c27d', rambut: 'ikat', wr: '#2b2018', kain: '#f1c232', celana: '#1d1d24', baju: '#8e3b46' };
+  function mulaiLatte(p) {
+    g.latte = { p: p, putaran: 0, hasil: [], pos: 0, arah: 1, jeda: 0, selesai: false };
+    $('latte-teks').textContent = 'Putaran 1 dari 3: ketuk Tuang saat penanda di zona emas.';
+    $('btn-tuang').disabled = false;
+    g.layar = 'latte'; tampil(); gambarLatte();
+  }
+  function latteUpdate(dt) {
+    var L = g.latte; if (!L) return;
+    if (L.jeda > 0) { L.jeda -= dt; if (L.jeda <= 0 && L.selesai) selesaiLatte(); gambarLatte(); return; }
+    var v = C.latte.kecepatan[Math.min(L.putaran, 2)] * 2;
+    L.pos += L.arah * v * dt;
+    if (L.pos > 1) { L.pos = 2 - L.pos; L.arah = -1; } else if (L.pos < 0) { L.pos = -L.pos; L.arah = 1; }
+    gambarLatte();
+  }
+  function tuang() {
+    var L = g.latte; if (!L || L.jeda > 0 || L.selesai) return;
+    var z = C.latte.zona[L.putaran], ok = Math.abs(L.pos - 0.5) <= z / 2;
+    L.hasil.push(ok); L.putaran++;
+    if (ok) nada(700 + L.putaran * 150, 900 + L.putaran * 150, 0.18, 'sine', 0.15); else bunyi.salah();
+    if (L.putaran >= 3) {
+      L.selesai = true; L.jeda = 1.4; $('btn-tuang').disabled = true;
+      var b = L.hasil.filter(Boolean).length;
+      $('latte-teks').textContent = ['Yah, bentuknya berantakan...', 'Lumayan! 1 bintang.', 'Cantik! 2 bintang.', 'Sempurna! 3 bintang, Tamu VIP terkesan!'][b];
+    } else { L.jeda = 0.5; $('latte-teks').textContent = (ok ? 'Bagus! ' : 'Meleset. ') + 'Putaran ' + (L.putaran + 1) + ' dari 3, lebih cepat.'; }
+    gambarLatte();
+  }
+  function selesaiLatte() {
+    var L = g.latte, b = L.hasil.filter(Boolean).length; g.latte = null;
+    L.p.latteKali = C.latte.tipKali[b];
+    g.lap.latte = (g.lap.latte || 0) + 1; g.lap.latteBintang = Math.max(g.lap.latteBintang || 0, b);
+    g.layar = 'main'; tampil();
+    if (g.antre.indexOf(L.p) >= 0) { layani(L.p, false); g.p.rep = batas(g.p.rep + b * C.latte.repPerBintang, 0, 100); }
+    g.gelas = []; renderGelas();
+    toast('Latte art ' + b + ' bintang: tip x' + C.latte.tipKali[b], 2);
+    cekCapaian();
+  }
+  function gambarLatte() {
+    var kv = $('latte-kanvas'), c = kv.getContext('2d'), L = g.latte; if (!L) return;
+    c.clearRect(0, 0, 280, 340);
+    c.fillStyle = '#e8e2d0'; c.beginPath(); c.arc(140, 140, 128, 0, Math.PI * 2); c.fill(); // tatakan
+    c.fillStyle = '#fff8ec'; c.beginPath(); c.arc(140, 140, 108, 0, Math.PI * 2); c.fill(); // cangkir
+    var gr = c.createRadialGradient(140, 140, 10, 140, 140, 95); gr.addColorStop(0, '#b07a4a'); gr.addColorStop(1, '#6b4226');
+    c.fillStyle = gr; c.beginPath(); c.arc(140, 140, 94, 0, Math.PI * 2); c.fill();
+    var susu = 'rgba(255,248,236,.95)', h = L.hasil;
+    if (h.length > 0) { // putaran 1: dasar
+      if (h[0]) { c.fillStyle = susu; c.beginPath(); c.ellipse(140, 150, 58, 48, 0, 0, Math.PI * 2); c.fill(); }
+      else { c.fillStyle = 'rgba(255,248,236,.6)'; c.beginPath(); c.ellipse(118, 165, 40, 26, 0.6, 0, Math.PI * 2); c.fill(); }
+    }
+    if (h.length > 1) { // putaran 2: dua lengkung atas hati
+      if (h[1]) { c.fillStyle = susu; c.beginPath(); c.arc(112, 128, 36, 0, Math.PI * 2); c.arc(168, 128, 36, 0, Math.PI * 2); c.fill(); }
+      else { c.fillStyle = 'rgba(255,248,236,.55)'; c.beginPath(); c.ellipse(170, 112, 30, 18, -0.4, 0, Math.PI * 2); c.fill(); }
+    }
+    if (h.length > 2) { // putaran 3: tarikan membentuk ujung hati
+      if (h[2]) {
+        c.fillStyle = susu; c.beginPath(); c.moveTo(78, 145); c.quadraticCurveTo(140, 230, 140, 232); c.quadraticCurveTo(140, 230, 202, 145); c.closePath(); c.fill();
+        c.strokeStyle = '#8a5a2b'; c.lineWidth = 4; c.beginPath(); c.moveTo(140, 92); c.lineTo(140, 228); c.stroke();
+      } else { c.strokeStyle = 'rgba(255,248,236,.7)'; c.lineWidth = 6; c.beginPath(); c.moveTo(100, 200); c.quadraticCurveTo(150, 160, 190, 210); c.stroke(); }
+    }
+    // bintang hasil (digambar, bukan emoji)
+    for (var i = 0; i < 3; i++) {
+      var sx = 104 + i * 36, sy = 22, isi = h[i] ? '#f1c232' : h.length > i ? '#5a6078' : 'rgba(255,255,255,.15)';
+      c.fillStyle = isi; c.beginPath();
+      for (var k = 0; k < 10; k++) { var r = k % 2 ? 6 : 14, a = -Math.PI / 2 + k * Math.PI / 5; c.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); }
+      c.closePath(); c.fill();
+    }
+    // bar waktu tuang
+    if (!L.selesai) {
+      var z = C.latte.zona[Math.min(L.putaran, 2)], bx = 20, bw = 240, by = 300;
+      c.fillStyle = '#353b54'; c.fillRect(bx, by, bw, 22);
+      c.fillStyle = '#f1c232'; c.fillRect(bx + bw * (0.5 - z / 2), by, bw * z, 22);
+      var px = bx + bw * L.pos; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(px, by - 4); c.lineTo(px - 8, by - 16); c.lineTo(px + 8, by - 16); c.closePath(); c.fill();
+      c.fillRect(px - 2, by - 4, 4, 30);
+    }
+  }
+  $('btn-tuang').onclick = tuang;
+  $('latte-kanvas').addEventListener('pointerdown', function (e) { e.preventDefault(); tuang(); });
+
+  // ---------- kombo saji cepat ----------
+  function komboKali() { return g.kombo ? Math.min(C.komboTipMaks, 1 + C.komboTipNaik * Math.floor((g.kombo - 1) / C.komboPerLevel)) : 1; }
+  function umumkanKombo(p) {
+    if (g.kombo < 2) return;
+    var naik = g.kombo > 1 && (g.kombo - 1) % C.komboPerLevel === 0;
+    g.teks.push({ t: 'KOMBO ' + g.kombo + (naik ? '! Tip x' + String(komboKali()).replace('.', ',') : ''), x: p.vx, y: p.vy - 0.4, warna: naik ? '#ffd27a' : '#9fd8ff', umur: 1.5, besar: naik ? 24 : 19 });
+    nada(500 + Math.min(g.kombo, 15) * 55, 700 + Math.min(g.kombo, 15) * 70, 0.12, 'triangle', 0.12);
+    if (naik) nada(1200, 1600, 0.25, 'sine', 0.12, 0.08);
+  }
+  function putusKombo(alasan) {
+    if (g.kombo >= 4) toast('Kombo ' + g.kombo + ' putus' + (alasan ? ': ' + alasan : ''), 1.4);
+    g.kombo = 0;
+  }
+
+  function labelTamu(p) {
+    if (p.vip) return 'Tamu VIP - latte art';
+    if (p.tetap) return LANGGANAN[p.tetap].nama + ' (akrab ' + (g.p.langganan[p.tetap] || 0) + '/5)';
+    if (EV && p.menu === EV.menu) return 'Spesial ' + EV.nama;
+    return '';
+  }
+  function akrabTetap(p, dilayani) { // dipanggil saat pelanggan tetap dilayani atau pergi
+    var o = LANGGANAN[p.tetap], lv = g.p.langganan[o.id] || 0, catatan = { id: o.id, nama: o.nama, ok: dilayani };
+    if (dilayani) {
+      if (lv < 5) { lv++; g.p.langganan[o.id] = lv; }
+      catatan.level = lv; catatan.cerita = o.cerita[lv - 1];
+      var hd = C.langganan.hadiahLevel[lv];
+      if (hd && !(g.p.hadiahTetap || {})[o.id + lv]) {
+        g.p.hadiahTetap = g.p.hadiahTetap || {}; g.p.hadiahTetap[o.id + lv] = true;
+        hd = hd * (1 + g.p.tahap); g.p.uang += hd; g.lap.bonus += hd; catatan.hadiah = hd;
+        toast(o.nama + ' akrab level ' + lv + '! Hadiah ' + rupiah(hd), 2.6);
+      } else toast(o.nama + ': "' + o.cerita[lv - 1] + '"', 2.4);
+    } else { lv = Math.max(0, lv - 1); g.p.langganan[o.id] = lv; catatan.level = lv; }
+    g.lap.tetap.push(catatan);
+  }
+
+  // ---------- misi harian (3 per hari, dipilih acak-visual dari nomor hari: tidak mengubah RNG gameplay) ----------
+  function buatMisi() {
+    var t = g.p.tahap, h = g.p.hari, M = C.misi, pilihan = ['saji', 'menu', 'tip', 'cepat', 'untung', 'bersih'];
+    if (diKafe() && g.p.kafe.dapur && C.menu.some(function (m) { return m.makanan && g.p.menu[m.id]; })) pilihan.push('makanan');
+    var hasil = [], i = 0;
+    while (hasil.length < M.jumlah && i < 60) {
+      var j = pilihan[Math.floor(acak(h * 97 + i * 13 + 5) * pilihan.length)]; i++;
+      if (hasil.some(function (x) { return x.jenis === j; })) continue;
+      var m = { jenis: j, selesai: false, hadiah: M.hadiah[t] };
+      if (j === 'saji') { m.target = M.saji[t]; m.teks = 'Sajikan ' + m.target + ' pesanan'; }
+      else if (j === 'menu') {
+        var ada = C.menu.filter(function (x) { return menuBisa(x); });
+        var mm = ada[Math.floor(acak(h * 31 + 7) * ada.length)];
+        m.menu = mm.id; m.target = M.menu[t]; m.teks = 'Sajikan ' + m.target + ' ' + mm.nama;
+      }
+      else if (j === 'tip') { m.target = M.tip[t]; m.teks = 'Kumpulkan tip ' + rupiah(m.target); }
+      else if (j === 'cepat') { m.target = M.cepat[t]; m.teks = 'Layani ' + m.target + ' tamu dengan cepat'; }
+      else if (j === 'untung') { m.target = M.untung[t]; m.teks = 'Untung ' + rupiah(m.target) + ' hari ini'; m.akhir = true; }
+      else if (j === 'bersih') { m.target = 1; m.teks = 'Hari sempurna: tanpa tamu pergi & salah saji (min. ' + M.bersihMin + ' pesanan)'; m.akhir = true; }
+      else if (j === 'makanan') { m.target = M.makanan[t]; m.teks = 'Sajikan ' + m.target + ' makanan'; }
+      hasil.push(m);
+    }
+    return hasil;
+  }
+  function nilaiMisi(m, L) {
+    if (m.jenis === 'saji') return L.dilayani;
+    if (m.jenis === 'menu') return L.menuSaji[m.menu] || 0;
+    if (m.jenis === 'tip') return L.tip;
+    if (m.jenis === 'cepat') return L.cepat;
+    if (m.jenis === 'makanan') return L.makanan;
+    if (m.jenis === 'untung') return Math.max(0, L.untung || 0);
+    if (m.jenis === 'bersih') return L.pergi === 0 && L.salah === 0 && L.dilayani >= C.misi.bersihMin ? 1 : 0;
+    return 0;
+  }
+  function cekMisi(akhir) {
+    if (!g.misi) return;
+    g.misi.forEach(function (m) {
+      if (m.selesai || (m.akhir && !akhir)) return;
+      if (nilaiMisi(m, g.lap) < m.target) return;
+      m.selesai = true;
+      g.p.uang += m.hadiah; g.lap.misiHadiah += m.hadiah;
+      if (akhir) g.lap.untung += m.hadiah; // untung sudah dihitung saat misi akhir hari dicek
+      g.p.rep = batas(g.p.rep + C.misi.repHadiah, 0, 100);
+      stat().misi++; simpanCapaian();
+      if (!akhir) { toast('Misi selesai: ' + m.teks + ' (+' + rupiah(m.hadiah) + ')', 2.4); bunyi.denting(); }
+    });
+    cekCapaian(); renderMisi(true);
+  }
+  var misiTampilSampai = 0;
+  function renderMisi(paksa) {
+    if (!g.misi || !g.p) return;
+    var n = g.misi.filter(function (m) { return m.selesai; }).length;
+    $('btn-misi').textContent = 'Misi ' + n + '/' + g.misi.length;
+    $('btn-misi').classList.toggle('lengkap', n === g.misi.length);
+    var panel = $('misi-panel');
+    if (panel.hidden && !paksa) return;
+    panel.innerHTML = g.misi.map(function (m) {
+      var v = Math.min(m.target, nilaiMisi(m, g.lap)), teksV = m.jenis === 'tip' || m.jenis === 'untung' ? rupiah(v) : m.jenis === 'bersih' ? (g.lap.pergi || g.lap.salah ? 'gagal' : g.lap.dilayani + ' pesanan') : v + '/' + m.target;
+      return '<div class="misi' + (m.selesai ? ' ok' : '') + '"><b>' + (m.selesai ? 'Selesai' : m.akhir ? 'Dinilai saat tutup' : teksV) + '</b>' + m.teks +
+        (m.selesai || m.akhir ? '' : '<i><s style="width:' + Math.round(100 * v / m.target) + '%"></s></i>') + '<em>+' + rupiah(m.hadiah) + '</em></div>';
+    }).join('');
+  }
+  function tampilMisi(detik) { $('misi-panel').hidden = false; misiTampilSampai = detik ? g.vt + detik : 1e12; renderMisi(true); }
+  $('btn-misi').onclick = function () { if ($('misi-panel').hidden) tampilMisi(); else $('misi-panel').hidden = true; };
+  $('misi-panel').onclick = function () { $('misi-panel').hidden = true; };
+
+  // ---------- pencapaian permanen (tetap ada walau mulai baru) ----------
+  var KUNCI_CAPAIAN = 'amj-warung-kopi-naik-kelas-capaian';
+  var capaian = (function () { try { return JSON.parse(localStorage.getItem(KUNCI_CAPAIAN)); } catch (e) { return null; } })() || { dapat: {}, stat: {} };
+  ['gelas', 'bos', 'misi', 'bangkrut'].forEach(function (k) { if (capaian.stat[k] == null) capaian.stat[k] = 0; });
+  if (!capaian.stat.pemilik) capaian.stat.pemilik = {};
+  function stat() { return capaian.stat; }
+  function simpanCapaian() { try { localStorage.setItem(KUNCI_CAPAIAN, JSON.stringify(capaian)); } catch (e) { /* abaikan */ } }
+  function jumlahResep() { return g.p ? C.menu.filter(function (m) { return m.makanan && g.p.menu[m.id]; }).length : 0; }
+  var TOTAL_RESEP = C.menu.filter(function (m) { return m.makanan; }).length;
+  var CAPAIAN = [
+    { id: 'gelas1', nama: 'Gelas Pertama', ket: 'Sajikan pesanan pertamamu', maju: function () { return [stat().gelas, 1]; } },
+    { id: 'gelas100', nama: 'Seratus Gelas', ket: 'Sajikan 100 pesanan (semua permainan)', maju: function () { return [stat().gelas, 100]; } },
+    { id: 'gelas1000', nama: 'Seribu Gelas', ket: 'Sajikan 1.000 pesanan (semua permainan)', maju: function () { return [stat().gelas, 1000]; } },
+    { id: 'warung', nama: 'Punya Warung', ket: 'Naik kelas jadi Warung', cek: function () { return g.p && g.p.tahap >= 1; } },
+    { id: 'kedai', nama: 'Kedai Kopi', ket: 'Naik kelas jadi Kedai Kopi', cek: function () { return g.p && g.p.tahap >= 2; } },
+    { id: 'ruko', nama: 'Sewa Ruko', ket: 'Masuk Babak 2: kafe di ruko', cek: function () { return g.p && g.p.tahap >= 3; } },
+    { id: 'legenda', nama: 'Kafe Legendaris', ket: 'Capai target Kafe Legendaris', cek: function () { return g.p && g.p.legenda; } },
+    { id: 'sempurna', nama: 'Hari Sempurna', ket: 'Satu hari tanpa tamu pergi & salah saji, minimal 20 pesanan', cek: function () { var L = g.lapSelesai; return L && L.pergi === 0 && L.salah === 0 && L.dilayani >= 20; } },
+    { id: 'tip', nama: 'Ramah Membawa Rezeki', ket: 'Kumpulkan tip Rp 50.000 dalam sehari', cek: function () { return g.lap && g.lap.tip >= 50000; } },
+    { id: 'juta', nama: 'Jutawan', ket: 'Punya uang Rp 1.000.000', cek: function () { return g.p && g.p.uang >= 1000000; } },
+    { id: 'juragan', nama: 'Juragan Kampung', ket: 'Punya uang Rp 10.000.000', cek: function () { return g.p && g.p.uang >= 10000000; } },
+    { id: 'resep1', nama: 'Koki Penasaran', ket: 'Temukan resep makanan pertama di dapur', maju: function () { return [jumlahResep(), 1]; } },
+    { id: 'resepsemua', nama: 'Juru Masak', ket: 'Temukan semua resep makanan', maju: function () { return [jumlahResep(), TOTAL_RESEP]; } },
+    { id: 'tim', nama: 'Tim Lengkap', ket: 'Punya kasir, barista, dan pelayan sekaligus', cek: function () { return diKafe() && g.p.staf.kasir && g.p.staf.barista && g.p.staf.pelayan; } },
+    { id: 'dekor5', nama: 'Kafe Paling Cantik', ket: 'Dekorasi kafe level 5', cek: function () { return diKafe() && g.p.kafe.dekor >= 5; } },
+    { id: 'iklan', nama: 'Jago Promosi', ket: 'Pasang iklan yang hasil bersihnya untung', cek: function () { var L = g.lapSelesai; return L && L.analisis && L.analisis.bersih > 0; } },
+    { id: 'bos3', nama: 'Kenalan Bos Besar', ket: 'Terima hadiah Bos Besar 3 kali', maju: function () { return [stat().bos, 3]; } },
+    { id: 'bangkrut', nama: 'Jatuh Bangun', ket: 'Pernah gulung tikar. Usaha besar pernah jatuh!', maju: function () { return [stat().bangkrut, 1]; } },
+    { id: 'pemilik5', nama: 'Kenal Semua Pemilik', ket: 'Bermain dengan kelima pemilik', maju: function () { return [Object.keys(stat().pemilik).length, C.pemilik.length]; } },
+    { id: 'kombo10', nama: 'Tangan Kilat', ket: 'Capai kombo 10 dalam sehari', cek: function () { return g.lap && (g.lap.komboMaks || 0) >= 10; } },
+    { id: 'latte3', nama: 'Seniman Latte', ket: 'Buat latte art 3 bintang untuk Tamu VIP', cek: function () { return g.lap && g.lap.latteBintang >= 3; } },
+    { id: 'akrab5', nama: 'Sahabat Pelanggan', ket: 'Capai keakraban 5/5 dengan satu pelanggan tetap', cek: function () { return g.p && Object.keys(g.p.langganan || {}).some(function (k) { return g.p.langganan[k] >= 5; }); } },
+    { id: 'ngplus', nama: 'Mulai Lagi Lebih Kuat', ket: 'Bermain New Game+', cek: function () { return g.p && g.p.ng >= 1; } },
+    { id: 'bebas', nama: 'Tanpa Batas', ket: 'Bertahan 40 hari di mode Tanpa batas', cek: function () { return g.p && g.p.mode === 'bebas' && g.p.hari > 40; } },
+    { id: 'misi10', nama: 'Rajin', ket: 'Selesaikan 10 misi harian', maju: function () { return [stat().misi, 10]; } },
+    { id: 'misi50', nama: 'Pekerja Keras', ket: 'Selesaikan 50 misi harian', maju: function () { return [stat().misi, 50]; } }
+  ];
+  function cekCapaian() {
+    var baru = [];
+    CAPAIAN.forEach(function (d) {
+      if (capaian.dapat[d.id]) return;
+      var ok = d.maju ? (function (v) { return v[0] >= v[1]; })(d.maju()) : !!d.cek();
+      if (!ok) return;
+      capaian.dapat[d.id] = Date.now(); baru.push(d);
+      if (g.p && (g.layar === 'main' || g.layar === 'malam' || g.layar === 'babak2' || g.layar === 'kalah')) { g.p.uang += C.capaianHadiah; if (g.lap) g.lap.capaianHadiah = (g.lap.capaianHadiah || 0) + C.capaianHadiah; }
+    });
+    if (baru.length) {
+      simpanCapaian();
+      toast('Pencapaian: ' + baru.map(function (d) { return d.nama; }).join(', ') + '! (+' + rupiah(C.capaianHadiah * baru.length) + ')', 2.8);
+      bunyi.malam(); labelCapaian();
+    }
+  }
+  function labelCapaian() {
+    var n = Object.keys(capaian.dapat).length;
+    document.querySelectorAll('.btn-capaian').forEach(function (b) { b.textContent = 'Pencapaian ' + n + '/' + CAPAIAN.length; });
+  }
+  var layarSebelumCapaian = 'judul';
+  function bukaCapaian() {
+    if (g.layar === 'capaian') return;
+    layarSebelumCapaian = g.layar; g.layar = 'capaian';
+    var box = $('daftar-capaian'); box.innerHTML = '';
+    CAPAIAN.forEach(function (d, i) {
+      var dapat = capaian.dapat[d.id], v = d.maju ? d.maju() : null;
+      var isi = '<span class="lencana">' + (i + 1) + '</span><span><b>' + d.nama + '</b>' + d.ket +
+        (dapat ? '<em>Terbuka ' + new Date(dapat).toLocaleDateString('id-ID') + '</em>' : v && v[1] > 1 ? '<i><s style="width:' + Math.min(100, Math.round(100 * v[0] / v[1])) + '%"></s></i><em>' + Math.min(v[0], v[1]) + '/' + v[1] + '</em>' : '') + '</span>';
+      box.appendChild(el('div', 'capaian' + (dapat ? ' dapat' : ''), isi));
+    });
+    $('capaian-ringkas').textContent = Object.keys(capaian.dapat).length + ' dari ' + CAPAIAN.length + ' terbuka. Pencapaian tetap tersimpan walau kamu mulai baru. Total pesanan disajikan: ' + stat().gelas + ', misi selesai: ' + stat().misi + '.';
+    tampil();
+  }
+  document.querySelectorAll('.btn-capaian').forEach(function (b) { b.onclick = bukaCapaian; });
+  $('btn-tutup-capaian').onclick = function () { g.layar = layarSebelumCapaian; tampil(); };
+  labelCapaian();
+
+  // ---------- event musiman (tanggal sungguhan) ----------
+  function cariEvent(d) {
+    var q = /[?&]event=([a-z]+)/.exec(location.search);
+    if (q) return C.event.filter(function (e) { return e.id === q[1]; })[0] || null;
+    var hariIni = tanggal(d), bh = hariIni.slice(5);
+    return C.event.filter(function (e) {
+      if (e.tanggal) return e.tanggal.some(function (r) { return hariIni >= r[0] && hariIni <= r[1]; });
+      var a = e.tahunan[0], b = e.tahunan[1];
+      return a <= b ? bh >= a && bh <= b : bh >= a || bh <= b; // rentang melewati tahun baru
+    })[0] || null;
+  }
+  var EV = cariEvent(new Date());
+  function eventKaliDatang() {
+    if (!EV) return 1;
+    if (EV.siangKali) return g.waktu / C.hariDetik < EV.soreMulai ? EV.siangKali : EV.soreKali;
+    return EV.datangKali || 1;
+  }
+  function tampilEvent() {
+    var b = $('event-banner'); b.hidden = !EV;
+    if (EV) b.innerHTML = '<b>Event ' + EV.nama + '</b> ' + EV.ket + ' Menu spesial: ' + EV.namaMenu + ' (harga +' + Math.round(EV.hargaNaik * 100) + '%).';
+  }
+
+  // ---------- bonus masuk harian (tanggal sungguhan di HP pemain) ----------
+  function tanggal(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function harian() { if (!capaian.harian) capaian.harian = { terakhir: '', streak: 0, tertunda: 0, rep: 0 }; return capaian.harian; }
+  function cekBonusHarian() { // dipanggil saat layar judul tampil
+    var hr = harian(), kini = new Date(), hariIni = tanggal(kini);
+    if (hr.terakhir === hariIni || g.layar !== 'judul') return false;
+    var kemarin = new Date(kini.getTime() - 864e5), lanjut = hr.terakhir === tanggal(kemarin);
+    var ke = lanjut ? hr.streak % C.bonusHarian.length + 1 : 1;
+    $('harian-teks').textContent = (lanjut ? 'Hari beruntun ke-' + ke + '! ' : 'Selamat datang kembali! ') + 'Bonus ' + rupiah(C.bonusHarian[ke - 1]) +
+      ' (dikali tahap usaha) masuk saat kamu membuka hari berikutnya.' + (ke === C.bonusHarian.length ? ' Hari ke-7: reputasi +' + C.bonusHarianRep + '!' : '') + ' Main tiap hari supaya bonusnya naik.';
+    $('harian-hari').innerHTML = C.bonusHarian.map(function (v, i) {
+      return '<div class="' + (i + 1 < ke ? 'lewat' : i + 1 === ke ? 'kini' : '') + '"><b>' + (i + 1) + '</b>' + Math.round(v / 1000) + 'rb</div>';
+    }).join('');
+    $('btn-ambil-harian').onclick = function () {
+      hr.terakhir = hariIni; hr.streak = ke; hr.tertunda += C.bonusHarian[ke - 1]; if (ke === C.bonusHarian.length) hr.rep += C.bonusHarianRep;
+      simpanCapaian(); bunyi.denting(); g.layar = 'judul'; tampil();
+      toast('Bonus ' + rupiah(C.bonusHarian[ke - 1]) + ' disimpan, masuk saat hari berikutnya dibuka', 2.6);
+    };
+    g.layar = 'harian'; tampil();
+    return true;
+  }
+  function terapkanBonusHarian() { // dipanggil di awal setiap hari permainan
+    var hr = harian(); if (!hr.tertunda && !hr.rep) return;
+    var v = hr.tertunda * (1 + g.p.tahap); g.p.uang += v; g.p.rep = batas(g.p.rep + (hr.rep || 0), 0, 100);
+    toast('Bonus masuk harian +' + rupiah(v) + (hr.rep ? ', reputasi +' + hr.rep : ''), 2.8);
+    hr.tertunda = 0; hr.rep = 0; simpanCapaian();
+  }
+
   // ---------- karyawan kafe ----------
   function kerjaStaf(dt) {
     var br = g.p.staf.barista;
     if (br) {
       g.baristaHitung += dt;
       if (g.baristaHitung >= C.baristaKafeDasar / (0.5 + 0.2 * br.cepat)) {
-        var bisa = g.antre.filter(function (q) { var m = MENU[q.menu]; return !m.makanan && q.id !== g.target && m.resep.every(bahanAda); })[0];
+        var bisa = g.antre.filter(function (q) { var m = MENU[q.menu]; return !m.makanan && !q.vip && q.id !== g.target && m.resep.every(bahanAda); })[0];
         if (bisa) {
           var m = MENU[bisa.menu];
           m.resep.forEach(function (b) { if (pakaiStok(BAHAN[b])) { g.p.stok[b]--; g.lap.pakai[b] = (g.lap.pakai[b] || 0) + 1; } });
@@ -471,6 +953,7 @@
   function beriHadiah(tw) {
     if (tw.jenis === 'booster') { g.boost = { kali: tw.nilai, sisa: C.boosterDetik }; toast('Booster pendapatan ' + String(tw.nilai).replace('.', ',') + 'x aktif ' + C.boosterDetik + ' detik!', 2.4); }
     else { g.p.uang += tw.nilai; g.lap.bonus += tw.nilai; toast('Modal bertambah ' + rupiah(tw.nilai) + '!', 2.4); }
+    stat().bos++; simpanCapaian(); cekCapaian();
     bunyi.denting(); bunyi.kasir();
   }
   $('btn-tonton').onclick = function () { tutupTawaran(true); };
@@ -510,6 +993,7 @@
   cv.addEventListener('pointermove', function (e) {
     var a = jari[e.pointerId]; if (!a) return;
     var dx = e.clientX - a[0], dy = e.clientY - a[1]; jari[e.pointerId] = [e.clientX, e.clientY];
+    if (g.layar === 'latte') latteUpdate(dt);
     if (g.layar !== 'main') return;
     if (jumlahJari() === 1) { geser += Math.abs(dx) + Math.abs(dy); if (geser > 8) { g.panX += dx; g.panY += dy; batasPan(); } }
     else if (jumlahJari() === 2) { var d = duaJari(); if (cubit > 0) aturZoom(g.zoom * d[0] / cubit, d[1], d[2]); cubit = d[0]; geser = 99; }
@@ -528,12 +1012,16 @@
     animVisual(dt);
     if (toastSisa > 0) { toastSisa -= dt; if (toastSisa <= 0) $('toast').hidden = true; }
     for (var t = g.teks.length - 1; t >= 0; t--) { g.teks[t].umur -= dt; if (g.teks[t].umur <= 0) g.teks.splice(t, 1); }
+    if (g.layar === 'latte') latteUpdate(dt);
     if (g.layar !== 'main') return;
     g.waktu += dt;
     if (g.waktu >= C.hariDetik) { tutupHari(); return; }
     if (g.bosJadwal > 0 && g.waktu >= g.bosJadwal) { g.bosJadwal = -1; bosDatang(); }
+    for (var jv = 0; jv < g.jadwalVip.length; jv++) { var vv = g.jadwalVip[jv]; if (!vv.datang && g.waktu >= vv.waktu) { if (tambahPelanggan(true, { vip: true })) vv.datang = true; else vv.waktu += 8; } }
+    for (var jt = 0; jt < g.jadwalTetap.length; jt++) { var jd = g.jadwalTetap[jt]; if (!jd.datang && g.waktu >= jd.waktu) { if (tambahPelanggan(true, { tetap: jd.id })) jd.datang = true; else jd.waktu += 8; } }
     if (g.bos) bosUpdate(dt);
     if (g.boost) { g.boost.sisa -= dt; if (g.boost.sisa <= 0) { g.boost = null; toast('Booster pendapatan habis', 1.6); } }
+    if (g.kombo && g.waktu - g.komboT > C.komboJeda) putusKombo('terlalu lama');
 
     var akhirDatang = C.hariDetik - 8; // menjelang tutup tidak ada pelanggan baru
     g.hitungDatang -= dt;
@@ -553,7 +1041,7 @@
       var tiap = punya('mahir') ? C.baristaMahirTiap : C.baristaTiap;
       if (g.baristaHitung >= tiap) {
         var maks = punya('mahir') ? C.baristaMahirMaksBahan : C.baristaMaksBahan;
-        var bisa = g.antre.filter(function (q) { return MENU[q.menu].resep.length <= maks; })[0];
+        var bisa = g.antre.filter(function (q) { return !q.vip && MENU[q.menu].resep.length <= maks; })[0];
         if (bisa) { layani(bisa, true); g.baristaHitung = 0; g.baristaAksi = 0.4; } else g.baristaHitung = tiap;
       }
     }
@@ -562,7 +1050,7 @@
   function tutupHari() {
     g.antre.forEach(function (p) { pulang(p, 'biasa'); }); g.antre = []; g.gelas = [];
     var L = g.lap;
-    L.sewa = tahap().sewa; L.namaTahap = tahap().nama;
+    L.sewa = sewaHarian(); L.namaTahap = tahap().nama;
     if (diKafe()) {
       L.gaji = 0; L.gajiRinci = [];
       ['kasir', 'barista', 'pelayan'].forEach(function (r) { var s = g.p.staf[r]; if (s) { L.gaji += s.gaji; L.gajiRinci.push(C.staf[r].nama + ' ' + s.nama); } });
@@ -577,15 +1065,17 @@
       L.analisis = analisisIklan(L);
       if (g.p.iklan) { g.p.iklan.hariKe++; if (g.p.iklan.hariKe >= iklanDef(g.p.iklan.id).kali.length) g.p.iklan = null; }
     } else L.gaji = punya('barista') ? C.baristaGaji : 0;
+    L.untung = L.penjualan + L.tip + L.bonus + (L.misiHadiah || 0) + (L.capaianHadiah || 0) - L.modal - L.buang - L.sewa - L.gaji - (L.belanja || 0) - (L.iklanBayar || 0) - (L.kasHilang || 0)
+      + (L.kafe ? L.buang : 0); // di kafe "buang" hanya catatan nilai stok, uangnya sudah dihitung di belanja
+    cekMisi(true); // misi akhir hari (untung, hari sempurna) - hadiah masuk sebelum sewa dipotong
+    g.lapSelesai = L; cekCapaian(); g.lapSelesai = null; simpanCapaian();
     g.p.uang -= L.sewa + L.gaji;
     if (g.p.uang < 0) { g.p.nunggak++; L.nunggak = true; }
-    L.untung = L.penjualan + L.tip + L.bonus - L.modal - L.buang - L.sewa - L.gaji - (L.belanja || 0) - (L.iklanBayar || 0) - (L.kasHilang || 0)
-      + (L.kafe ? L.buang : 0); // di kafe "buang" hanya catatan nilai stok, uangnya sudah dihitung di belanja
     g.p.total.dilayani += L.dilayani; g.p.total.pergi += L.pergi; g.p.total.pendapatan += L.penjualan + L.tip + L.bonus; g.bos = null; g.boost = null;
     g.p.hari++;
     bunyi.malam();
     if (g.p.nunggak >= C.nunggakMaks) return tamat('bangkrut');
-    if (!diKafe() && g.p.hari > C.jumlahHari) return tamat(tahap().id);
+    if (!diKafe() && g.p.mode !== 'bebas' && g.p.hari > C.jumlahHari) return tamat(tahap().id);
     if (diKafe() && !g.p.legenda && g.p.rep >= C.legendaRep && L.untung >= C.legendaUntung && g.p.kafe.dekor >= C.legendaDekor) { g.p.legenda = true; g.p.lapTerakhir = L; simpan(); return tamat('kafe'); }
     g.p.lapTerakhir = L;
     simpan();
@@ -594,6 +1084,10 @@
 
   function tamat(jenis) {
     var lanjut = jenis === 'kafe'; // Kafe Legendaris: boleh terus main
+    if (jenis === 'bangkrut') { stat().bangkrut++; simpanCapaian(); }
+    else if (!g.p.tamatDihitung) { g.p.tamatDihitung = true; stat().selesai = (stat().selesai || 0) + 1; simpanCapaian(); }
+    $('btn-ngplus').hidden = ngTersedia() < 1;
+    cekCapaian();
     if (!lanjut) { hapusSimpan(); simpanan = null; }
     var e = window.ENDING[jenis];
     g.layar = 'kalah'; g.tamatJenis = jenis;
@@ -644,7 +1138,7 @@
 
   // ---------- stok, karyawan, upgrade kafe, dapur ----------
   function beliStok(id, n) {
-    var b = BAHAN[id], biaya = b.beli * n;
+    var b = BAHAN[id], biaya = hargaBahan(b) * n;
     if (!diKafe() || !syaratOk(b.butuh) || b.tanpaStok || g.p.uang < biaya) return false;
     g.p.uang -= biaya; g.p.stok[id] = stok(id) + n; g.p.belanjaMalam += biaya;
     bunyi.kasir(); simpan(); return true;
@@ -704,6 +1198,8 @@
       ['Penjualan (' + L.dilayani + satuan + (L.barista ? ', ' + L.barista + ' oleh barista' : '') + ')', L.penjualan, 'plus'],
       ['Tip', L.tip, 'plus']];
     if (L.bonus) baris.push(['Bonus Bos Besar', L.bonus, 'plus']);
+    if (L.misiHadiah) baris.push(['Hadiah misi harian', L.misiHadiah, 'plus']);
+    if (L.capaianHadiah) baris.push(['Hadiah pencapaian', L.capaianHadiah, 'plus']);
     if (!kafe) baris.push(['Modal bahan', -L.modal, 'minus'], ['Bahan terbuang', -L.buang, 'minus']);
     else {
       baris.push(['Belanja stok (semalam)', -(L.belanja || 0), 'minus']);
@@ -715,6 +1211,8 @@
     var html = baris.map(function (b) { return '<tr><td>' + b[0] + '</td><td class="' + b[2] + '">' + rupiah(b[1]) + '</td></tr>'; }).join('');
     html += '<tr class="total"><td>Untung hari ini</td><td class="' + (L.untung < 0 ? 'minus' : 'plus') + '">' + rupiah(L.untung) + '</td></tr>';
     html += '<tr><td>Uang sekarang</td><td>' + rupiah(g.p.uang) + '</td></tr>';
+    if (L.komboMaks >= 2) html += '<tr><td>Kombo terbaik</td><td>' + L.komboMaks + '</td></tr>';
+    if (L.latte) html += '<tr><td>Latte art Tamu VIP (terbaik)</td><td>' + L.latte + ' cangkir (' + L.latteBintang + ' bintang)</td></tr>';
     html += '<tr><td>Pergi / batal (antrean penuh) / salah saji</td><td>' + L.pergi + ' / ' + (L.batal || 0) + ' / ' + L.salah + (L.salahStaf ? ' (' + L.salahStaf + ' oleh barista)' : '') + '</td></tr>';
     if (kafe) {
       if (L.habis) html += '<tr><td colspan="2" class="minus">' + L.habis + ' tamu kecewa karena bahan habis (' + Object.keys(L.habisBahan).map(function (b) { return BAHAN[b].nama; }).join(', ') + '). Beli stok lebih banyak.</td></tr>';
@@ -728,6 +1226,8 @@
           '. <b class="' + (a.bersih < 0 ? 'minus' : 'plus') + '">Hasil bersih ' + rupiah(a.bersih) + '</b>. ' + a.saran + '</td></tr>';
       }
     }
+    if (L.tetap && L.tetap.length) html += '<tr class="total"><td colspan="2"><b>Pelanggan tetap</b><br>' + L.tetap.map(function (t) { return t.ok ? '<span class="plus">' + t.nama + ' akrab ' + t.level + '/5</span> - ' + (t.cerita || '') + (t.hadiah ? ' (hadiah ' + rupiah(t.hadiah) + ')' : '') : '<span class="minus">' + t.nama + ' pergi kecewa</span> - keakraban turun jadi ' + t.level + '/5'; }).join('<br>') + '</td></tr>';
+    if (L.misi) html += '<tr class="total"><td colspan="2"><b>Misi hari ini (' + L.misi.filter(function (m) { return m.selesai; }).length + '/' + L.misi.length + ')</b><br>' + L.misi.map(function (m) { return (m.selesai ? '<span class="plus">Selesai</span> ' : '<span class="minus">Gagal</span> ') + m.teks + (m.selesai ? ' (+' + rupiah(m.hadiah) + ')' : ''); }).join('<br>') + '</td></tr>';
     if (L.nunggak) html += '<tr><td colspan="2" class="minus">Sewa tidak terbayar! Nunggak ' + g.p.nunggak + ' dari ' + C.nunggakMaks + ' kali. Sekali lagi bisa gulung tikar.</td></tr>';
     $('laporan').innerHTML = html;
     var c;
@@ -771,8 +1271,8 @@
       return { jenis: 'menu', id: m.id, nama: m.nama + ' - ' + rupiah(hargaJual(m)), ket: m.resep.map(function (b) { return BAHAN[b].nama; }).join(' + '), biaya: m.biaya, punya: !!g.p.menu[m.id], kunci: kunci };
     });
     if (tabAktif === 'tahap') return C.tahap.slice(1).map(function (t, i) {
-      var idx = i + 1, ket = t.id === 'kafe' ? 'Sewa ruko di belakang lapak. Babak 2: karyawan, iklan, stok bahan, makanan. Sewa ' + rupiah(t.sewa) + '/hari.'
-        : 'Antrean ' + t.antre + ', harga x' + t.hargaKali + ', sewa ' + rupiah(t.sewa) + '/hari';
+      var idx = i + 1, ket = t.id === 'kafe' ? 'Sewa ruko di belakang lapak. Babak 2: karyawan, iklan, stok bahan, makanan. Sewa ' + rupiah(sewaHarian(t)) + '/hari.'
+        : 'Antrean ' + t.antre + ', harga x' + t.hargaKali + ', sewa ' + rupiah(sewaHarian(t)) + '/hari';
       return { jenis: 'tahap', id: t.id, nama: t.id === 'kafe' ? 'Sewa Ruko jadi Kafe' : t.nama, ket: ket, biaya: t.biaya,
         punya: g.p.tahap >= idx, kunci: g.p.tahap < idx - 1 && 'Naik ke ' + C.tahap[idx - 1].nama + ' dulu' };
     });
@@ -814,10 +1314,10 @@
     C.bahan.forEach(function (b) {
       if (b.tanpaStok || !syaratOk(b.butuh)) return;
       var saran = saranStok(b.id), d = el('div', 'item');
-      d.appendChild(el('div', null, '<b>' + b.nama + '</b> - stok ' + stok(b.id) + (b.basi ? ' <i>(basi ' + Math.round(b.basi * 100) + '%/malam)</i>' : '') + '<br>' + rupiah(b.beli) + '/porsi - kemarin terpakai ' + (g.p.pakaiKemarin[b.id] || 0) + (saran ? ' - <b>saran beli ' + saran + '</b>' : ' - cukup')));
+      d.appendChild(el('div', null, '<b>' + b.nama + '</b> - stok ' + stok(b.id) + (b.basi ? ' <i>(basi ' + Math.round(b.basi * 100) + '%/malam)</i>' : '') + '<br>' + rupiah(hargaBahan(b)) + '/porsi - kemarin terpakai ' + (g.p.pakaiKemarin[b.id] || 0) + (saran ? ' - <b>saran beli ' + saran + '</b>' : ' - cukup')));
       [10, 30].concat(saran && saran !== 10 && saran !== 30 ? [saran] : []).forEach(function (n) {
         var t = el('button', n === saran ? 'saran' : null, '+' + n);
-        t.disabled = g.p.uang < b.beli * n;
+        t.disabled = g.p.uang < hargaBahan(b) * n;
         t.onclick = function () { if (beliStok(b.id, n)) { bukaMalamUangSaja(); renderToko(); } };
         d.appendChild(t);
       });
@@ -849,6 +1349,7 @@
     });
   }
   function renderToko() {
+    cekCapaian();
     ['upgrade', 'menu', 'tahap', 'staf', 'iklan', 'stok', 'dapur'].forEach(function (t) { $('tab-' + t).classList.toggle('aktif', t === tabAktif); });
     var box = $('toko'); box.innerHTML = '';
     if (tabAktif === 'staf') return renderStaf(box);
@@ -856,6 +1357,7 @@
     if (tabAktif === 'stok') return renderStok(box);
     if (tabAktif === 'dapur') return renderDapur(box);
     daftarToko().forEach(function (it) { box.appendChild(itemBeli(it)); });
+    cekCapaian();
   }
   function beli(jenis, id) {
     if (jenis === 'kafe') { var ok = upgradeKafe(id); if (ok) { renderToko(); bukaMalamUangSaja(); toast(id === 'dapur' ? 'Dapur siap! Coba resep di tab Dapur' : 'Upgrade kafe berhasil', 1.6); } return ok; }
@@ -933,7 +1435,8 @@
       else if (k === 'b') bukaTawaran();
       else if (k === '+' || k === '=') aturZoom(g.zoom * 1.25);
       else if (k === '-') aturZoom(g.zoom / 1.25);
-    } else if (g.layar === 'tawaran') { if (k === 'Enter' || k === ' ') tutupTawaran(true); else if (k === 'Escape') tutupTawaran(false); }
+    } else if (g.layar === 'latte') { if (k === ' ' || k === 'Enter') tuang(); }
+    else if (g.layar === 'tawaran') { if (k === 'Enter' || k === ' ') tutupTawaran(true); else if (k === 'Escape') tutupTawaran(false); }
     else if (g.layar === 'iklan') return;
     else if (k === 'Enter' || k === ' ') aksiUtama();
     else if ((k === 'Escape' || k === 'p') && g.layar === 'jeda') jedaToggle();
@@ -948,13 +1451,13 @@
     if (S.ok) { if (document.hidden) S.a.suspend(); else S.a.resume(); }
   });
   function aksiUtama() {
-    if (g.layar === 'judul') { if (simpanan) lanjutSimpanan(); else mulaiBaru(); }
+    if (g.layar === 'judul') { if (simpanan) lanjutSimpanan(); else bukaPilihPemilik(); }
     else if (g.layar === 'malam') mulaiHari();
     else if (g.layar === 'jeda') jedaToggle();
     else if (g.layar === 'kalah') { g.layar = 'judul'; tampil(); }
   }
   function jedaToggle() { if (g.layar === 'main' || g.layar === 'jeda') { g.layar = g.layar === 'jeda' ? 'main' : 'jeda'; tampil(); } }
-  $('btn-main').onclick = function () { suaraInit(); mulaiBaru(); };
+  $('btn-main').onclick = function () { suaraInit(); bukaPilihPemilik(); };
   $('btn-lanjut-simpan').onclick = function () { suaraInit(); lanjutSimpanan(); };
   $('btn-lanjut').onclick = jedaToggle; $('btn-jeda').onclick = jedaToggle;
   $('btn-besok').onclick = mulaiHari;
@@ -1099,6 +1602,14 @@
       ctx.fillStyle = o.payung; ctx.beginPath(); ctx.ellipse(px, py, s * 0.33, s * 0.2, 0, Math.PI, 0); ctx.fill();
     }
     return [bx, hy - hr * 1.3];
+  }
+
+  function gambarPotret(kanvas, rupa) { // potret kecil memakai gambar orang yang sama dengan di adegan
+    var simpanCtx = ctx, s = [TW, TH, OX, OY];
+    ctx = kanvas.getContext('2d'); TW = 92; TH = 46; OX = kanvas.width / 2; OY = kanvas.height - 6;
+    ctx.fillStyle = '#353b54'; ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+    orang(0, 0, { rupa: rupa, celemek: '#8a5a2b', wajah: 'senang', skala: 1 });
+    ctx = simpanCtx; TW = s[0]; TH = s[1]; OX = s[2]; OY = s[3];
   }
 
   // ---------- langit ----------
@@ -1340,7 +1851,7 @@
       }
     }
     // penjual & barista
-    orang(t === 0 ? 4.3 : 3.6, 0.6, { rupa: RUPA_PENJUAL, celemek: '#8a5a2b', angkat: g.aksiT > 0, skala: 1.05, wajah: 'senang' });
+    orang(t === 0 ? 4.3 : 3.6, 0.6, { rupa: !demo && pemilik() ? pemilik().rupa : RUPA_PENJUAL, celemek: '#8a5a2b', angkat: g.aksiT > 0, skala: 1.05, wajah: 'senang' });
     if (t === 3 && !demo) {
       var sf = g.p.staf;
       if (sf.barista) orang(2.2, 0.6, { rupa: rupaDari(sf.barista.rupa), baju: '#2b2b2b', celemek: '#3b2a20', angkat: g.baristaAksi > 0 });
@@ -1598,7 +2109,7 @@
     if (g.p && g.layar === 'main') { gelembung(); ikonBos(); }
     g.teks.forEach(function (tx) {
       var q = P(tx.x, tx.y, 1.6 + (1.3 - tx.umur) * 0.6);
-      ctx.globalAlpha = Math.min(1, tx.umur * 1.5); ctx.fillStyle = tx.warna; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
+      ctx.globalAlpha = Math.min(1, tx.umur * 1.5); ctx.fillStyle = tx.warna; ctx.font = 'bold ' + (tx.besar || 16) + 'px system-ui'; ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 3; ctx.strokeText(tx.t, q[0], q[1]); ctx.fillText(tx.t, q[0], q[1]); ctx.globalAlpha = 1;
     });
   }
@@ -1679,12 +2190,52 @@
     pejalanKaki(daftar); lalulintas(daftar);
     daftar.sort(function (a, b) { return a.k - b.k; });
     for (var i = 0; i < daftar.length; i++) daftar[i].f();
+    if (EV) hiasanEvent(EV.id);
     if (kj === 'bazar') { // umbul-umbul
       var a1 = P(-2, 5.3, 1.7), a2 = P(9, 5.3, 1.7);
       for (var bd = 0; bd < 22; bd++) {
         var tt = bd / 22, tt2 = (bd + 0.6) / 22, sag = function (u) { return Math.sin(u * Math.PI) * TW * 0.3; };
         var x1 = a1[0] + (a2[0] - a1[0]) * tt, y1 = a1[1] + (a2[1] - a1[1]) * tt + sag(tt), x2 = a1[0] + (a2[0] - a1[0]) * tt2, y2 = a1[1] + (a2[1] - a1[1]) * tt2 + sag(tt2);
         poli([[x1, y1], [x2, y2], [(x1 + x2) / 2, (y1 + y2) / 2 + TW * 0.2]], ['#e0533d', '#f1c232', '#3d7fe0', '#6aa84f'][bd % 4]);
+      }
+    }
+  }
+  function untai(a1, a2, n, sag, gambarSatu) { // benda bergantung di tali melengkung antara dua titik layar
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, x = a1[0] + (a2[0] - a1[0]) * t, y = a1[1] + (a2[1] - a1[1]) * t + Math.sin(t * Math.PI) * sag;
+      gambarSatu(x, y, i);
+    }
+  }
+  function hiasanEvent(id) {
+    var s = TW;
+    if (id === 'merdeka') {
+      untai(P(-2, 5.3, 1.7), P(9, 5.3, 1.7), 22, s * 0.3, function (x, y, i) { poli([[x - s * 0.1, y], [x + s * 0.1, y], [x, y + s * 0.2]], i % 2 ? '#fff8ec' : '#e0533d'); });
+      var tb = P(-0.7, 4.6, 0), tp = P(-0.7, 4.6, 2.2); garisP(tb, tp, '#d8d8d8', Math.max(2, s * 0.04));
+      var kib = Math.sin(g.vt * 3) * s * 0.03;
+      poli([[tp[0], tp[1]], [tp[0] + s * 0.55, tp[1] + kib], [tp[0] + s * 0.55, tp[1] + s * 0.18 + kib], [tp[0], tp[1] + s * 0.18]], '#e0533d');
+      poli([[tp[0], tp[1] + s * 0.18], [tp[0] + s * 0.55, tp[1] + s * 0.18 + kib], [tp[0] + s * 0.55, tp[1] + s * 0.36 + kib], [tp[0], tp[1] + s * 0.36]], '#fff8ec');
+    } else if (id === 'ramadan') {
+      untai(P(-1, 1.9, 1.5), P(8, 1.9, 1.5), 14, s * 0.22, function (x, y, i) {
+        garis(x, y, x, y + s * 0.12, '#5c3a21', 1);
+        var yy = y + s * 0.24, r = s * 0.12, w = i % 2 ? '#6aa84f' : '#f1c232';
+        poli([[x, yy - r], [x + r * 0.8, yy], [x, yy + r], [x - r * 0.8, yy]], w);
+        garis(x - r * 0.4, yy - r * 0.5, x + r * 0.4, yy + r * 0.5, 'rgba(0,0,0,.25)', 1); garis(x + r * 0.4, yy - r * 0.5, x - r * 0.4, yy + r * 0.5, 'rgba(0,0,0,.25)', 1);
+        if (V.nyala && !V.mati && i % 3 === 0) nyalakan([x, yy], s * 0.6, 'rgba(255,220,120,.35)');
+      });
+    } else if (id === 'akhirtahun') {
+      var warna = ['#e0533d', '#6aa84f', '#3d7fe0', '#f1c232', '#c27ba0'];
+      untai(P(-1, 1.9, 1.45), P(8, 1.9, 1.45), 26, s * 0.18, function (x, y, i) {
+        var nyala = (Math.floor(g.vt * 3) + i) % 3 !== 0;
+        bulat(x, y + 3, 3, 3.5, nyala ? warna[i % 5] : '#555');
+        if (nyala && V.nyala && !V.mati) nyalakan([x, y + 3], s * 0.35, 'rgba(255,220,160,.3)');
+      });
+      if (V.f > 0.8 || V.malam) for (var k = 0; k < 3; k++) { // kembang api di langit
+        var siklus = 2.6, u = ((g.vt + k * 0.9) % siklus) / siklus, n = Math.floor((g.vt + k * 0.9) / siklus);
+        var cx = W * (0.15 + acak(n * 7 + k) * 0.7), cy = H * (0.08 + acak(n * 11 + k) * 0.2), rad = 10 + u * 55, wk = warna[(n + k) % 5];
+        if (u < 0.15) { garis(cx, H * 0.45 - (H * 0.45 - cy) * (u / 0.15), cx, H * 0.45 - (H * 0.45 - cy) * (u / 0.15) + 10, wk, 2); continue; }
+        ctx.globalAlpha = 1 - u;
+        for (var a = 0; a < 12; a++) { var an = a * Math.PI / 6; bulat(cx + Math.cos(an) * rad, cy + Math.sin(an) * rad, 2.5, 2.5, wk); }
+        ctx.globalAlpha = 1;
       }
     }
   }
@@ -1705,17 +2256,18 @@
     ctx.font = 'bold ' + fs + 'px system-ui';
     g.antre.forEach(function (p) {
       if (!p.kepala) return;
-      var m = MENU[p.menu], hafal = (g.p.hafal[m.id] || 0) >= C.hafalSetelah, baris = bungkus(m.nama, maks);
+      var m = MENU[p.menu], hafal = petunjuk === 'hafal' && (g.p.hafal[m.id] || 0) >= C.hafalSetelah, baris = bungkus(m.nama, maks);
       var lebar = 0; baris.forEach(function (b) { lebar = Math.max(lebar, ctx.measureText(b).width); });
       var titik = hafal ? 0 : m.resep.length; lebar = Math.max(lebar, titik * 23 - 3);
-      var w = Math.ceil(lebar) + 16, h = baris.length * lh + (titik ? 25 : 0) + 17;
+      var label = labelTamu(p); if (label) lebar = Math.max(lebar, ctx.measureText(label).width);
+      var w = Math.ceil(lebar) + 16, h = (baris.length + (label ? 1 : 0)) * lh + (titik ? 25 : 0) + 17;
       var x = batas(p.kepala[0] - w / 2, 4, W - 4 - w), y = p.kepala[1] - 12 - h;
       for (var it = 0; it < 14; it++) {
         var tabrak = null;
         for (var j = 0; j < kotakDaftar.length; j++) { var r = kotakDaftar[j]; if (x < r.x + r.w + 4 && x + w + 4 > r.x && y < r.y + r.h + 4 && y + h + 4 > r.y) { tabrak = r; break; } }
         if (!tabrak) break; y = tabrak.y - h - 5;
       }
-      kotakDaftar.push({ x: x, y: y, w: w, h: h, p: p, m: m, baris: baris, titik: titik });
+      kotakDaftar.push({ x: x, y: y, w: w, h: h, p: p, m: m, baris: baris, titik: titik, label: label });
     });
     g.rectGelembung = kotakDaftar.map(function (r) { return { x: r.x, y: r.y, w: r.w, h: r.h, id: r.p.id }; });
     var tgt = diKafe() ? tamuTarget() : null;
@@ -1727,14 +2279,16 @@
     kotakDaftar.forEach(function (r) {
       var p = r.p, fr = p.sabar / p.sabarMaks, genting = fr < 0.3, pas = g.gelas.length && cocok(r.m.resep, g.gelas);
       var gx = genting ? Math.sin(g.vt * 40) * 1.5 : 0;
-      ctx.fillStyle = '#fff8ec'; kotakBulat(r.x + gx, r.y, r.w, r.h, 9); ctx.fill();
+      ctx.fillStyle = r.label ? '#fff3cf' : '#fff8ec'; kotakBulat(r.x + gx, r.y, r.w, r.h, 9); ctx.fill();
       var dipilih = tgt && tgt.id === p.id;
       ctx.strokeStyle = dipilih ? '#3d7fe0' : pas ? '#6aa84f' : genting ? '#e0533d' : '#6b4226'; ctx.lineWidth = dipilih ? 5 : pas || genting ? 3 : 2; ctx.stroke();
       if (dipilih) { var ax = r.x + gx + r.w / 2; poli([[ax - 9, r.y - 13], [ax + 9, r.y - 13], [ax, r.y - 3]], '#3d7fe0'); if (pas) { ctx.strokeStyle = '#6aa84f'; ctx.lineWidth = 2; kotakBulat(r.x + gx + 4, r.y + 4, r.w - 8, r.h - 8, 6); ctx.stroke(); } }
       ctx.fillStyle = '#2a1a0e'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = 'bold ' + fs + 'px system-ui';
-      r.baris.forEach(function (b, i) { ctx.fillText(b, r.x + gx + r.w / 2, r.y + 6 + i * lh); });
+      var dy = 0;
+      if (r.label) { ctx.fillStyle = '#a8650a'; ctx.fillText(r.label, r.x + gx + r.w / 2, r.y + 6); dy = lh; ctx.fillStyle = '#2a1a0e'; }
+      r.baris.forEach(function (b, i) { ctx.fillText(b, r.x + gx + r.w / 2, r.y + 6 + dy + i * lh); });
       if (r.titik) {
-        var ty = r.y + 6 + r.baris.length * lh + 11, tx0 = r.x + gx + r.w / 2 - (r.titik * 23 - 3) / 2 + 10;
+        var ty = r.y + 6 + dy + r.baris.length * lh + 11, tx0 = r.x + gx + r.w / 2 - (r.titik * 23 - 3) / 2 + 10;
         ctx.font = 'bold 14px system-ui'; ctx.textBaseline = 'middle';
         r.m.resep.forEach(function (bid, i) {
           var b = BAHAN[bid], cx = tx0 + i * 23;
@@ -1777,13 +2331,17 @@
     if (!g.p || g.layar === 'judul') return;
     var jam = 7 + 14 * Math.min(1, g.waktu / C.hariDetik), j = Math.floor(jam), mnt = Math.floor((jam - j) * 60);
     var hr = g.lap ? g.lap.hari : g.p.hari;
-    $('hud-hari').textContent = diKafe() ? 'Hari ' + hr : 'Hari ' + Math.min(hr, C.jumlahHari) + '/' + C.jumlahHari;
+    $('hud-hari').textContent = (diKafe() || g.p.mode === 'bebas' ? 'Hari ' + hr : 'Hari ' + Math.min(hr, C.jumlahHari) + '/' + C.jumlahHari) + (g.p.ng ? ' NG+' + g.p.ng : '');
     $('hud-waktu').textContent = ('0' + j).slice(-2) + ':' + ('0' + mnt).slice(-2);
     $('hud-uang').textContent = rupiah(g.p.uang);
-    $('hud-tahap').textContent = tahap().nama;
+    $('hud-tahap').textContent = tahap().nama + (pemilik() ? ' - ' + pemilik().nama : '');
     $('hud-rep').textContent = 'Reputasi ' + Math.round(g.p.rep);
-    $('hud-kejadian').textContent = g.kejadian ? g.kejadian.nama : '';
+    $('hud-kejadian').textContent = (g.kejadian ? g.kejadian.nama : '') + (EV ? ' - ' + EV.nama : '');
     $('hud-boost').hidden = !g.boost;
+    var adaKombo = g.layar === 'main' && g.kombo >= 2; $('hud-kombo').hidden = !adaKombo;
+    if (adaKombo) $('hud-kombo').textContent = 'Kombo ' + g.kombo + (komboKali() > 1 ? ' - tip x' + String(komboKali()).replace('.', ',') : '');
+    if (!$('misi-panel').hidden) { if (g.vt > misiTampilSampai) $('misi-panel').hidden = true; else if (g.frame % 15 === 0) renderMisi(); }
+    $('btn-misi').hidden = g.layar !== 'main' && g.layar !== 'jeda';
     if (g.boost) $('hud-boost').textContent = 'x' + String(g.boost.kali).replace('.', ',') + ' ' + Math.ceil(g.boost.sisa) + ' dtk';
   }
 
@@ -1793,8 +2351,14 @@
     $('jeda').hidden = L !== 'jeda';
     $('malam').hidden = L !== 'malam';
     $('kalah').hidden = L !== 'kalah';
-    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2';
+    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2' || L === 'data' || L === 'pemilik' || L === 'capaian' || L === 'harian';
     $('babak2').hidden = L !== 'babak2';
+    $('data').hidden = L !== 'data';
+    $('pemilik').hidden = L !== 'pemilik';
+    $('capaian').hidden = L !== 'capaian';
+    $('harian').hidden = L !== 'harian';
+    $('latte').hidden = L !== 'latte';
+    if (L !== 'main') $('misi-panel').hidden = true;
     $('panel-racik').hidden = L !== 'main';
     $('zoom').hidden = L !== 'main';
     $('tawaran').hidden = L !== 'tawaran';
@@ -1828,7 +2392,7 @@
         antre: g.antre.map(function (x) { return { menu: x.menu, sabar: +x.sabar.toFixed(1) }; }),
         gelas: g.gelas.slice(), lap: g.lap, punya: p ? Object.keys(p.punya) : [], menu: p ? Object.keys(p.menu) : [],
         bahanAktif: p ? C.bahan.filter(function (b) { return bahanAda(b.id); }).map(function (b) { return b.id; }) : [],
-        tamat: g.tamatJenis || null, mute: mute, suara: !!S.ok, layarUkuran: [W, H], bonus: g.lap ? g.lap.bonus : 0
+        tamat: g.tamatJenis || null, pemilik: p ? p.pemilik || null : null, mute: mute, suara: !!S.ok, layarUkuran: [W, H], bonus: g.lap ? g.lap.bonus : 0
       };
     },
     seed: function (n) { manual = true; RNG.seed(n); return this.state(); },
@@ -1838,7 +2402,7 @@
       (key === '+' ? ['+'] : key.split('+')).forEach(aksiTombol);
       return this.step(detik || LANGKAH);
     },
-    baru: function () { manual = true; mulaiBaru(); return this.state(); },
+    baru: function (idPemilik) { manual = true; mulaiBaru(idPemilik); return this.state(); },
     racik: function (menuId) { g.gelas = MENU[menuId].resep.slice(); renderGelas(); return this.state(); },
     sajikan: function () { sajikan(); return this.state(); },
     buang: function () { buang(); return this.state(); },
@@ -1849,6 +2413,9 @@
     sampaiMalam: function () { manual = true; sampaiMalamKafe(); return this.state(); },
     otomatis: function () { manual = false; },
     bosMuncul: function () { if (g.layar === 'main') bosDatang(); return g.bos && g.bos.fase; },
+    latte: function () { return g.latte ? { putaran: g.latte.putaran, pos: +g.latte.pos.toFixed(3), hasil: g.latte.hasil.slice(), selesai: g.latte.selesai } : null; },
+    tuang: function () { tuang(); return this.latte(); },
+    event: function (id) { EV = id ? C.event.filter(function (e) { return e.id === id; })[0] || null : null; tampilEvent(); return EV && EV.id; },
     bos: function () { return g.bos ? { fase: g.bos.fase, tawaran: g.bos.tawaran, ikon: g.bos.ikon } : null; },
     ketukBos: function () { bukaTawaran(); return g.layar; },
     jawab: function (terima) { tutupTawaran(terima); return g.layar; },
@@ -1873,4 +2440,6 @@
 
   addEventListener('resize', ukur);
   ukur(); tampil(); requestAnimationFrame(loop);
+  tampilEvent();
+  setTimeout(function () { if (!manual) cekBonusHarian(); }, 600);
 })();

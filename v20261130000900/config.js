@@ -122,6 +122,88 @@ window.CONFIG = {
   rombonganJumlah: 4,         // pelanggan sekaligus saat rombongan [2, 8]
   hafalSetelah: 3,            // resep disembunyikan setelah menu disajikan sekian kali [1, 20]
 
+  // ===== PELANGGAN TETAP: datang berkala, pesan menu favorit, makin akrab makin royal (bukan untuk ?tune) =====
+  langganan: {
+    perHari: [1, 2],            // jumlah pelanggan tetap yang mampir per hari (min, maks)
+    tipKali: 2,                 // tip pelanggan tetap dikali ini
+    sabarKali: 1.3,             // pelanggan tetap lebih sabar
+    hadiahLevel: { 3: 30000, 5: 100000 },   // hadiah uang saat keakraban mencapai level ini (dikali 1 + tahap)
+    orang: [
+      { id: 'rt', nama: 'Pak RT', favorit: ['kopihitam', 'kopisusu'], rupa: { kulit: '#c68642', rambut: 'peci', wr: '#1a1a1a', kain: '#1a1a1a', celana: '#3b3f4f', baju: '#f2efe9' },
+        cerita: ['Mampir sebelum keliling kampung.', 'Kopimu jadi bahan obrolan di pos ronda.', 'Pak RT mengajak warga ngopi di tempatmu. (hadiah)', 'Katanya kopimu yang terenak se-RW.', 'Pak RT memasang namamu di papan pengumuman kampung. (hadiah)'] },
+      { id: 'rina', nama: 'Mbak Rina', favorit: ['esteh', 'tehmanis'], rupa: { kulit: '#f1c27d', rambut: 'panjang', wr: '#2b2018', kain: '#c27ba0', celana: '#2f4a6b', baju: '#c27ba0' },
+        cerita: ['Anak kos yang selalu buru-buru.', 'Sekarang dia mengerjakan tugas sambil nongkrong di sini.', 'Teman-teman kosnya ikut berlangganan. (hadiah)', 'Dia menggambar warungmu di bukunya.', 'Mbak Rina lulus dan mentraktir semua temannya di sini. (hadiah)'] },
+      { id: 'bayu', nama: 'Mas Bayu', favorit: ['kopisusu', 'eskopisusu'], rupa: { kulit: '#a86b3c', rambut: 'pendek', wr: '#1a1a1a', kain: '#6aa84f', celana: '#2b2b2b', baju: '#6aa84f' },
+        cerita: ['Tukang ojek yang mangkal di ujung jalan.', 'Penumpangnya sering dia ajak mampir.', 'Mas Bayu jadi "duta" warungmu di grup ojek. (hadiah)', 'Hujan-hujan pun tetap mampir.', 'Semua ojek di kampung sekarang langganan. (hadiah)'] },
+      { id: 'lastri', nama: 'Bu Guru Lastri', favorit: ['tehmanis', 'coklat'], rupa: { kulit: '#e0ac69', rambut: 'hijab', wr: '#2b2018', kain: '#45818e', celana: '#5a4a3a', baju: '#e8dccb' },
+        cerita: ['Mampir sepulang mengajar.', 'Murid-muridnya dia beri contoh: "lihat, usaha kecil bisa besar".', 'Rapat guru kini diadakan di tempatmu. (hadiah)', 'Dia memuji kerapianmu melayani.', 'Bu Lastri mengajak muridnya kunjungan belajar usaha ke sini. (hadiah)'] },
+      { id: 'dika', nama: 'Dika', favorit: ['eskopisusu', 'aren'], rupa: { kulit: '#e0ac69', rambut: 'topi', wr: '#1a1a1a', kain: '#e69138', celana: '#3b3f4f', baju: '#2b2b2b' },
+        cerita: ['Mahasiswa yang suka begadang.', 'Laptopnya sering menumpang listrik di sini.', 'Dia mengunggah kopimu ke media sosial. (hadiah)', 'Teman satu angkatannya ikut datang.', 'Dika membuat ulasan video tentang warungmu. (hadiah)'] },
+      { id: 'harjo', nama: 'Mbah Harjo', favorit: ['kopihitam', 'tehmanis'], rupa: { kulit: '#8d5524', rambut: 'peci', wr: '#cfcfcf', kain: '#1a1a1a', celana: '#5a4a3a', baju: '#8a5a2b' },
+        cerita: ['Pensiunan yang suka cerita masa muda.', 'Katanya kopimu mengingatkan pada warung zaman dulu.', 'Mbah Harjo membagikan resep rahasia keluarganya. (hadiah)', 'Dia mengajari cara menyeduh yang benar.', 'Mbah Harjo menitipkan cerita kampung untuk anak cucu. (hadiah)'] }
+    ]
+  },
+
+  // ===== MISI HARIAN: 3 misi tiap hari, angka per tahap [gerobak, warung, kedai, kafe] (bukan untuk ?tune) =====
+  misi: {
+    jumlah: 3,
+    hadiah: [6000, 15000, 40000, 100000],       // uang per misi selesai
+    repHadiah: 2,                                // reputasi per misi selesai
+    saji: [15, 25, 35, 45],                      // sajikan N pesanan
+    menu: [5, 6, 8, 8],                          // sajikan N menu tertentu
+    tip: [8000, 20000, 45000, 90000],            // kumpulkan tip
+    cepat: [8, 12, 16, 20],                      // layani N tamu sebelum kesabaran turun 40%
+    untung: [30000, 100000, 250000, 400000],     // untung sehari
+    makanan: [0, 0, 0, 10],                      // (kafe + dapur) sajikan N makanan
+    bersihMin: 10                                // misi "hari sempurna": minimal N pesanan, tanpa tamu pergi & salah saji
+  },
+  capaianHadiah: 10000,       // uang sekali saat pencapaian terbuka (bila sedang bermain) [0, 100000]
+
+  // ===== KOMBO SAJI CEPAT =====
+  komboJeda: 8,               // detik maksimal antar sajian agar kombo tidak putus [3, 20]
+  komboPerLevel: 3,           // tiap N kombo, pengali tip naik [1, 10]
+  komboTipNaik: 0.25,         // kenaikan pengali tip per level [0, 2]
+  komboTipMaks: 2,            // pengali tip maksimum [1, 6]
+
+  // ===== BONUS MASUK HARIAN (tanggal sungguhan) =====
+  bonusHarian: [10000, 15000, 20000, 30000, 40000, 60000, 100000], // hari beruntun 1..7, lalu berulang; dikali (1 + tahap) saat masuk (bukan untuk ?tune)
+  bonusHarianRep: 5,          // reputasi tambahan di hari ke-7 [0, 20]
+
+  // ===== NEW GAME+ (terbuka setelah tamat tanpa bangkrut) =====
+  ngMaks: 5,                  // level NG+ tertinggi [1, 10]
+  ngModal: 50000,             // modal awal tambahan per level [0, 500000]
+  ngHarga: 0.05,              // harga jual +5% per level [0, 0.3]
+  ngSabar: 0.06,              // tamu 6% kurang sabar per level [0, 0.2]
+
+  // ===== TAMU VIP + MINI-GAME LATTE ART (bukan untuk ?tune) =====
+  latte: { tahapMin: 2, menu: 'kopisusu', perHari: [1, 2], sabarKali: 1.6, tipKali: [1, 2, 3, 5], repPerBintang: 1,
+    kecepatan: [0.9, 1.25, 1.6], zona: [0.24, 0.18, 0.13] },  // kecepatan = bolak-balik per detik; zona = lebar zona emas (pecahan bar)
+
+  // ===== EVENT MUSIMAN (tanggal sungguhan; uji dengan ?event=ramadan|merdeka|akhirtahun) (bukan untuk ?tune) =====
+  event: [
+    { id: 'ramadan', nama: 'Ramadan', ket: 'Siang sepi, sore ramai menjelang berbuka. Es Teh Takjil laris!', menu: 'esteh', namaMenu: 'Es Teh Takjil', hargaNaik: 0.3, bobotMenu: 3,
+      tanggal: [['2026-02-18', '2026-03-19'], ['2027-02-08', '2027-03-09'], ['2028-01-28', '2028-02-26'], ['2029-01-16', '2029-02-14']], siangKali: 1.6, soreKali: 0.6, soreMulai: 0.62 },
+    { id: 'merdeka', nama: 'Agustusan', ket: 'Kampung meriah menyambut 17 Agustus. Pengunjung bertambah!', menu: 'kopisusu', namaMenu: 'Kopi Susu Merdeka', hargaNaik: 0.2, bobotMenu: 3,
+      tahunan: ['08-10', '08-20'], datangKali: 0.85 },
+    { id: 'akhirtahun', nama: 'Akhir Tahun', ket: 'Musim hujan dan libur panjang. Minuman cokelat hangat dicari!', menu: 'coklat', namaMenu: 'Coklat Akhir Tahun', hargaNaik: 0.25, bobotMenu: 3,
+      tahunan: ['12-20', '01-03'], hujanBobot: 3 }
+  ],
+
+  // ===== PEMILIK WARUNG: dipilih saat Mulai baru, masing-masing satu kelebihan =====
+  // efek: harga (x harga jual), datang (x frekuensi tamu), sabar (x kesabaran), bahan (x modal/harga stok), sewa (x sewa)
+  pemilik: [
+    { id: 'joko', nama: 'Pak Joko', julukan: 'Mantan barista hotel', buff: 'Harga jual +10%', efek: { harga: 1.1 },
+      cerita: 'Dua puluh tahun meracik kopi di hotel, kini ingin punya usaha sendiri.', rupa: { kulit: '#c68642', rambut: 'peci', wr: '#1a1a1a', kain: '#1a1a1a', celana: '#3b3f4f', baju: '#6aa84f' } },
+    { id: 'sari', nama: 'Mbak Sari', julukan: 'Selebgram kampung', buff: 'Pengunjung +10%', efek: { datang: 1.1 },
+      cerita: 'Pengikutnya banyak. Sekali unggah foto, orang-orang berdatangan.', rupa: { kulit: '#e0ac69', rambut: 'hijab', wr: '#2b2018', kain: '#c27ba0', celana: '#2f4a6b', baju: '#f1c232' } },
+    { id: 'ucok', nama: 'Bang Ucok', julukan: 'Si paling ramah', buff: 'Tamu 20% lebih sabar', efek: { sabar: 1.2 },
+      cerita: 'Suka mengobrol dengan siapa saja. Tamu betah menunggu sambil bercerita.', rupa: { kulit: '#a86b3c', rambut: 'pendek', wr: '#1a1a1a', kain: '#e0533d', celana: '#2b2b2b', baju: '#e0533d' } },
+    { id: 'tini', nama: 'Bu Tini', julukan: 'Juragan hemat', buff: 'Modal & stok bahan 20% lebih murah', efek: { bahan: 0.8 },
+      cerita: 'Kenal semua pedagang di pasar. Selalu dapat harga grosir.', rupa: { kulit: '#f1c27d', rambut: 'hijab', wr: '#2b2018', kain: '#45818e', celana: '#5a4a3a', baju: '#8e7cc3' } },
+    { id: 'dimas', nama: 'Mas Dimas', julukan: 'Jago lobi', buff: 'Sewa 25% lebih murah', efek: { sewa: 0.75 },
+      cerita: 'Pandai bernegosiasi. Pemilik lapak dan ruko selalu memberi potongan.', rupa: { kulit: '#e0ac69', rambut: 'topi', wr: '#1a1a1a', kain: '#3d7fe0', celana: '#3b3f4f', baju: '#f2efe9' } }
+  ],
+
   // ===== BABAK 2: KAFE DI RUKO =====
   kafeAntreDasar: 2,          // antrean kafe = dasar + level meja - meja kotor [1, 5]
   kafeAntreMaks: 7,           // [3, 7]

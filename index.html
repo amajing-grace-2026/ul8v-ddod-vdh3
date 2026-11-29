@@ -8,7 +8,7 @@
   <title>Warung Kopi Naik Kelas</title>
   <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon-192.png">
-  <link rel="stylesheet" href="v20261129235223/style.css">
+  <link rel="stylesheet" href="v20261130000900/style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -27,9 +27,12 @@
       <span id="hud-rep">Reputasi 50</span>
       <span id="hud-kejadian"></span>
       <span id="hud-boost" hidden></span>
+      <span id="hud-kombo" hidden></span>
+      <button id="btn-misi" aria-label="Misi hari ini">Misi 0/3</button>
     </div>
   </div>
   <div id="toast" hidden></div>
+  <div id="misi-panel" hidden></div>
   <div id="zoom" hidden>
     <button id="btn-zoom-in" aria-label="Perbesar">+</button>
     <button id="btn-zoom-out" aria-label="Perkecil">-</button>
@@ -48,10 +51,12 @@
   <section id="judul" class="panel">
     <h1 id="nama-game">Warung Kopi<br><span>Naik Kelas</span></h1>
     <p class="sub">Dari gerobak pinggir jalan menjadi kafe dalam 30 hari.</p>
+    <p id="event-banner" class="kecil" hidden></p>
     <button id="btn-lanjut-simpan" class="besar" hidden>Lanjut</button>
     <button id="btn-main" class="besar">Mulai baru</button>
     <button class="btn-musik sekunder">Musik: Santai</button>
     <button class="btn-data sekunder">Data &amp; cadangan</button>
+    <button class="btn-capaian sekunder">Pencapaian 0/21</button>
     <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
     <footer class="brand">
@@ -67,6 +72,7 @@
     <button class="btn-musik sekunder">Musik: Santai</button>
     <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
     <button class="btn-data sekunder">Data &amp; cadangan</button>
+    <button class="btn-capaian sekunder">Pencapaian 0/21</button>
     <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">Zoom: tombol + / - , cubit dua jari, atau roda mouse. Geser layar untuk melihat sekitar.</p>
   </section>
@@ -96,6 +102,7 @@
     <p class="sub" id="tamat-teks"></p>
     <p class="kecil" id="ringkasan"></p>
     <button id="btn-lanjut-main" class="besar" hidden>Lanjut kelola kafe</button>
+    <button id="btn-ngplus" class="besar" hidden>New Game+</button>
     <button id="btn-lagi" class="besar">Main lagi</button>
     <p class="kecil donasi">Terima kasih sudah main. <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung Amajing Labs</a> &middot; <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a></p>
   </section>
@@ -104,8 +111,34 @@
     <div class="kartu">
       <h2>Pilih pemilik warung</h2>
       <p class="kecil">Setiap pemilik punya satu kelebihan yang berlaku sampai tamat.</p>
+      <div id="opsi-main"></div>
       <div id="daftar-pemilik"></div>
       <button id="btn-batal-pemilik" class="sekunder">Kembali</button>
+    </div>
+  </section>
+
+  <section id="latte" class="panel" hidden>
+    <h2>Latte art untuk Tamu VIP</h2>
+    <p class="kecil" id="latte-teks">Ketuk Tuang saat penanda di zona emas. 3 putaran.</p>
+    <canvas id="latte-kanvas" width="280" height="340"></canvas>
+    <button id="btn-tuang" class="besar">Tuang!</button>
+  </section>
+
+  <section id="harian" class="panel" hidden>
+    <div class="kartu bos">
+      <h2>Bonus masuk harian</h2>
+      <p class="sub" id="harian-teks"></p>
+      <div id="harian-hari"></div>
+      <button id="btn-ambil-harian" class="besar">Ambil bonus</button>
+    </div>
+  </section>
+
+  <section id="capaian" class="panel gulir" hidden>
+    <div class="kartu">
+      <h2>Pencapaian</h2>
+      <p class="kecil" id="capaian-ringkas"></p>
+      <div id="daftar-capaian"></div>
+      <button id="btn-tutup-capaian" class="besar">Kembali</button>
     </div>
   </section>
 
@@ -155,11 +188,11 @@
     <button id="iklan-tutup" class="sekunder">Lewati</button>
   </section>
 
-  <script src="v20261129235223/config.js"></script>
-  <script src="v20261129235223/cerita.js"></script>
-  <script src="v20261129235223/rng.js"></script>
-  <script src="v20261129235223/iklan.js"></script>
-  <script src="v20261129235223/game.js"></script>
+  <script src="v20261130000900/config.js"></script>
+  <script src="v20261130000900/cerita.js"></script>
+  <script src="v20261130000900/rng.js"></script>
+  <script src="v20261130000900/iklan.js"></script>
+  <script src="v20261130000900/game.js"></script>
   <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

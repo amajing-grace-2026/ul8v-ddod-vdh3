@@ -37,7 +37,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 #hud button { pointer-events: auto; font-size: 14px; background: rgba(255,248,236,.9); }
 #btn-suara.mati { opacity: .5; text-decoration: line-through; }
 
-#toast { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 800;
+#toast { z-index: 8; position: fixed; top: 22%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 800;
   background: rgba(29,34,51,.9); padding: 10px 16px; border-radius: 12px; pointer-events: none;
   width: max-content; max-width: 92vw; text-align: center; border: 2px solid #f29e4c; }
 
@@ -134,3 +134,42 @@ canvas { touch-action: none; }
 .kartu-pemilik i { opacity: .8; }
 .kartu-pemilik em { display: block; font-style: normal; font-weight: 800; color: #ffd27a; margin: 2px 0; }
 #btn-batal-pemilik { display: block; margin: 6px auto 0; }
+
+/* misi harian & pencapaian */
+#btn-misi { margin-left: auto; font-size: 14px; min-height: 30px; padding: 2px 10px; background: #f1c232; }
+#btn-misi.lengkap { background: #6aa84f; color: #fff; }
+#hud .kedua { align-items: center; }
+#misi-panel { position: fixed; top: calc(max(6px, env(safe-area-inset-top)) + 70px); right: 6px; width: min(320px, 92vw); z-index: 5;
+  background: rgba(29,34,51,.94); border: 2px solid #f1c232; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+#misi-panel .misi { font-size: 14px; line-height: 1.35; position: relative; padding-right: 74px; }
+#misi-panel .misi b { display: block; font-size: 14px; color: #ffd27a; }
+#misi-panel .misi.ok { opacity: .75; }
+#misi-panel .misi.ok b { color: #b9e6a0; }
+#misi-panel .misi em { position: absolute; right: 0; top: 0; font-style: normal; font-weight: 800; color: #b9e6a0; }
+#misi-panel .misi i, .capaian i { display: block; height: 6px; background: #444a63; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+#misi-panel .misi i s, .capaian i s { display: block; height: 100%; background: #f1c232; text-decoration: none; }
+#daftar-capaian { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.capaian { display: flex; gap: 10px; align-items: center; background: #353b54; border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.35; opacity: .7; }
+.capaian b { display: block; font-size: 15px; }
+.capaian em { display: block; font-style: normal; font-size: 14px; color: #b9e6a0; }
+.capaian .lencana { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
+  background: #444a63; color: #9aa0b8; border: 3px solid #5a6078; }
+.capaian.dapat { opacity: 1; }
+.capaian.dapat .lencana { background: radial-gradient(circle at 35% 30%, #ffe8a3, #f1c232 60%, #c99a1c); color: #6b4226; border-color: #fff1c9; box-shadow: 0 0 10px rgba(241,194,50,.5); }
+#capaian .kartu > .besar { display: block; margin: 10px auto 0; }
+#hud-kombo { color: #2a1a0e; background: #9fd8ff; border-radius: 8px; padding: 0 6px; }
+
+#harian-hari { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0 14px; }
+#harian-hari div { background: #353b54; border-radius: 8px; padding: 6px 2px; font-size: 14px; text-align: center; line-height: 1.25; }
+#harian-hari div b { display: block; font-size: 14px; }
+#harian-hari div.lewat { background: #4a5a3a; opacity: .75; }
+#harian-hari div.kini { background: #f1c232; color: #2a1a0e; box-shadow: 0 0 10px rgba(241,194,50,.6); }
+#event-banner { background: rgba(241,194,50,.18); border: 2px solid #f1c232; border-radius: 10px; padding: 6px 10px; max-width: 30em; }
+#opsi-main { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+#opsi-main .baris-opsi { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+#opsi-main .baris-opsi button { flex: 1 1 auto; font-size: 14px; background: #444a63; color: #fff8ec; min-height: 40px; }
+#opsi-main .baris-opsi button.aktif { background: #f29e4c; color: #2a1a0e; }
+#opsi-main .ket { font-size: 14px; opacity: .85; }
+#latte { background: rgba(29,34,51,.94); }
+#latte-kanvas { position: static; inset: auto; width: min(280px, 72vw); height: auto; aspect-ratio: 280 / 340; border-radius: 16px; touch-action: manipulation; }
+#btn-tuang { min-width: 200px; }
