@@ -52,18 +52,26 @@ window.CONFIG = {
     { id: 'gerobak', nama: 'Gerobak',     antre: 2, datangTiap: 6,   hargaKali: 1.0,  sewa: 5000,   biaya: 0 },
     { id: 'warung',  nama: 'Warung',      antre: 3, datangTiap: 4.5, hargaKali: 1.1,  sewa: 20000,  biaya: 350000 },
     { id: 'kedai',   nama: 'Kedai Kopi',  antre: 4, datangTiap: 3.3, hargaKali: 1.25, sewa: 50000,  biaya: 1600000 },
-    { id: 'kafe',    nama: 'Kafe',        antre: 5, datangTiap: 2.6, hargaKali: 1.5,  sewa: 110000, biaya: 5500000 }
+    { id: 'kafe',    nama: 'Kafe (Ruko)', antre: 5, datangTiap: 2.6, hargaKali: 1.5,  sewa: 200000, biaya: 5500000 }
   ],
 
-  // --- bahan (urutan = tombol 1..7) ---
+  // --- bahan: kelompok minuman = tombol 1..7, makanan = tombol 1..7 di tab Makanan ---
+  // beli = harga per porsi stok di kafe; basi = pecahan stok yang rusak tiap malam (kafe)
   bahan: [
-    { id: 'kopi',   nama: 'Kopi',   warna: '#6b4226' },
-    { id: 'teh',    nama: 'Teh',    warna: '#b5651d' },
-    { id: 'gula',   nama: 'Gula',   warna: '#e8e2d0' },
-    { id: 'susu',   nama: 'Susu',   warna: '#fdf6e3' },
-    { id: 'es',     nama: 'Es',     warna: '#9fd8ff', butuh: 'kulkas' },
-    { id: 'aren',   nama: 'Aren',   warna: '#8a5a2b', butuh: 'menu:aren' },
-    { id: 'coklat', nama: 'Coklat', warna: '#4a2c1a', butuh: 'menu:coklat' }
+    { id: 'kopi',   nama: 'Kopi',   warna: '#6b4226', beli: 1500, basi: 0 },
+    { id: 'teh',    nama: 'Teh',    warna: '#b5651d', beli: 800, basi: 0 },
+    { id: 'gula',   nama: 'Gula',   warna: '#e8e2d0', beli: 300, basi: 0 },
+    { id: 'susu',   nama: 'Susu',   warna: '#fdf6e3', beli: 1500, basi: 0.3 },
+    { id: 'es',     nama: 'Es',     warna: '#9fd8ff', butuh: 'kulkas', tanpaStok: true },
+    { id: 'aren',   nama: 'Aren',   warna: '#8a5a2b', butuh: 'menu:aren', beli: 2000, basi: 0.05 },
+    { id: 'coklat', nama: 'Coklat', warna: '#4a2c1a', butuh: 'menu:coklat', beli: 2000, basi: 0 },
+    { id: 'roti',   nama: 'Roti',   warna: '#e3b46a', butuh: 'dapur', makanan: true, beli: 2000, basi: 0.25 },
+    { id: 'telur',  nama: 'Telur',  warna: '#f6e7b0', butuh: 'dapur', makanan: true, beli: 2000, basi: 0.1 },
+    { id: 'pisang', nama: 'Pisang', warna: '#f1d04b', butuh: 'dapur', makanan: true, beli: 1500, basi: 0.35 },
+    { id: 'keju',   nama: 'Keju',   warna: '#f7a928', butuh: 'dapur', makanan: true, beli: 3000, basi: 0.05 },
+    { id: 'mie',    nama: 'Mie',    warna: '#d9b36c', butuh: 'dapur', makanan: true, beli: 2500, basi: 0 },
+    { id: 'meses',  nama: 'Meses',  warna: '#5a3420', butuh: 'dapur', makanan: true, beli: 1000, basi: 0 },
+    { id: 'cabai',  nama: 'Cabai',  warna: '#d33b2c', butuh: 'dapur', makanan: true, beli: 500, basi: 0.15 }
   ],
 
   // --- menu: resep = daftar bahan (urutan bebas) ---
@@ -75,7 +83,17 @@ window.CONFIG = {
     { id: 'eskopisusu',nama: 'Es Kopi Susu',   resep: ['kopi', 'susu', 'es'],          harga: 10000, biaya: 150000, butuh: 'kulkas' },
     { id: 'coklat',    nama: 'Coklat Panas',   resep: ['coklat', 'susu', 'gula'],      harga: 11000, biaya: 250000 },
     { id: 'aren',      nama: 'Es Kopi Aren',   resep: ['kopi', 'susu', 'aren', 'es'],  harga: 15000, biaya: 450000, butuh: 'kulkas', tahapMin: 'kedai' },
-    { id: 'coklatkopi',nama: 'Es Coklat Kopi', resep: ['kopi', 'coklat', 'susu', 'es'],harga: 18000, biaya: 900000, butuh: 'menu:coklat', tahapMin: 'kafe' }
+    { id: 'coklatkopi',nama: 'Es Coklat Kopi', resep: ['kopi', 'coklat', 'susu', 'es'],harga: 18000, biaya: 900000, butuh: 'menu:coklat', tahapMin: 'kafe' },
+    // makanan: tersembunyi, ditemukan lewat dapur eksperimen (harga juga dikali harga tahap)
+    { id: 'rotimeses',   nama: 'Roti Bakar Meses',   resep: ['roti', 'meses'],          harga: 8000,  makanan: true, petunjuk: 'Sarapan manis: roti dipanggang lalu ditaburi cokelat.' },
+    { id: 'rotikeju',    nama: 'Roti Bakar Keju',    resep: ['roti', 'keju'],           harga: 9000,  makanan: true, petunjuk: 'Roti panggang yang asin gurih, taburannya kuning.' },
+    { id: 'rotitelur',   nama: 'Roti Telur',         resep: ['roti', 'telur'],          harga: 9000,  makanan: true, petunjuk: 'Roti dengan isian yang biasa digoreng mata sapi.' },
+    { id: 'piscok',      nama: 'Pisang Coklat',      resep: ['pisang', 'meses'],        harga: 9000,  makanan: true, petunjuk: 'Buah kuning manis berbalut cokelat.' },
+    { id: 'pisangkeju',  nama: 'Pisang Keju',        resep: ['pisang', 'keju'],         harga: 10000, makanan: true, petunjuk: 'Buah kuning hangat dengan parutan yang asin.' },
+    { id: 'mietelur',    nama: 'Mie Telur',          resep: ['mie', 'telur'],           harga: 10000, makanan: true, petunjuk: 'Makanan berkuah anak kos, ditambah protein bulat.' },
+    { id: 'miepedas',    nama: 'Mie Pedas Telur',    resep: ['mie', 'telur', 'cabai'],  harga: 12000, makanan: true, petunjuk: 'Mie telur untuk yang suka kepedasan.' },
+    { id: 'rotispesial', nama: 'Roti Bakar Spesial', resep: ['roti', 'meses', 'keju'],  harga: 13000, makanan: true, petunjuk: 'Roti dengan dua taburan sekaligus: manis dan asin.' },
+    { id: 'pisangspesial', nama: 'Pisang Bakar Spesial', resep: ['pisang', 'meses', 'keju'], harga: 12000, makanan: true, petunjuk: 'Buah kuning dengan cokelat dan keju sekaligus.' }
   ],
 
   // --- upgrade sekali beli ---
@@ -102,5 +120,43 @@ window.CONFIG = {
     { id: 'rombongan', nama: 'Rombongan',    ket: 'Rombongan pesepeda mampir di tengah hari.',       datangKali: 1,    sabarKali: 1,   bobot: 2 }
   ],
   rombonganJumlah: 4,         // pelanggan sekaligus saat rombongan [2, 8]
-  hafalSetelah: 3             // resep disembunyikan setelah menu disajikan sekian kali [1, 20]
+  hafalSetelah: 3,            // resep disembunyikan setelah menu disajikan sekian kali [1, 20]
+
+  // ===== BABAK 2: KAFE DI RUKO =====
+  kafeAntreDasar: 2,          // antrean kafe = dasar + level meja - meja kotor [1, 5]
+  kafeAntreMaks: 7,           // [3, 7]
+  mejaBiaya: [0, 0, 450000, 900000, 1600000, 2600000],    // biaya naik KE level 1..5 (level 1 didapat saat pindah)
+  dekorBiaya: [0, 300000, 650000, 1200000, 2000000, 3200000],
+  dekorDatang: 0.07,          // tiap level dekorasi: pelanggan datang 7% lebih sering [0, 0.2]
+  dekorTip: 0.04,             // tiap level dekorasi: tip +4% [0, 0.2]
+  dapurBiaya: 500000,         // membuka dapur: bahan makanan & eksperimen [0, 3000000]
+  makananPeluang: 0.4,        // peluang pelanggan pesan makanan (bila ada menu makanan) [0, 1]
+  duduKafePeluang: 0.7,       // peluang pelanggan kafe duduk dulu (meja jadi kotor) [0, 1]
+  repSalahSaji: 3,            // salah menyajikan ke tamu [0, 15]
+  salahSajiSabar: 0.3,        // pecahan kesabaran tamu yang hilang saat salah saji [0, 1]
+  repHabis: 0.5,              // tamu kecewa karena bahan habis [0, 10]
+  tanpaKasirSabar: 0.8,       // tanpa kasir tamu harus menunggu bayar: sabar x0.8 [0.3, 1]
+  kasirBocor: 0.015,          // kas hilang per poin ketelitian kasir di bawah 5 [0, 0.05]
+  baristaKafeDasar: 9,        // detik dasar barista kafe; dibagi (0.5 + 0.2 x cepat) [3, 20]
+  pelayanBersihDasar: 7,      // detik dasar pelayan membersihkan satu meja [2, 20]
+  stafSalahPerPoin: 0.04,     // peluang barista salah racik per poin ketelitian di bawah 5 [0, 0.15]
+  legendaRep: 90,             // syarat "Kafe Legendaris": reputasi [50, 100]
+  legendaUntung: 800000,      // ... dan untung satu hari [100000, 5000000]
+  legendaDekor: 3,            // ... dan dekorasi minimal level ini [0, 5]
+  repKafeKali: 0.12,          // di kafe reputasi naik lebih lambat per tamu (tamu jauh lebih banyak) [0.05, 1]
+  repBatalKafe: 0.25,         // di kafe hukuman tamu batal (antrean penuh) dikali ini [0, 1]
+  repPergiKafe: 0.4,          // di kafe hukuman tamu pergi karena lama dikali ini [0, 1]
+  stokAwal: 30,               // hadiah stok pindahan per bahan minuman yang sudah dipakai [0, 80]
+  staf: {                     // gaji dasar per hari; gaji kandidat = dasar x (0.5 + 0.05 x total nilai) x variasi (bukan untuk ?tune)
+    kasir:   { nama: 'Kasir',   gaji: 50000, efek: 'Cepat & Ramah: tamu lebih sabar. Teliti: kas tidak bocor.' },
+    barista: { nama: 'Barista', gaji: 80000, efek: 'Cepat: lebih sering membuat minuman. Teliti: jarang salah racik.' },
+    pelayan: { nama: 'Pelayan', gaji: 40000, efek: 'Cepat: meja kotor cepat bersih. Ramah: tip lebih besar.' }
+  },
+  namaStaf: ['Andi', 'Sari', 'Budi', 'Rina', 'Dedi', 'Wulan', 'Agus', 'Tika', 'Rizky', 'Nisa', 'Fajar', 'Dewi', 'Yoga', 'Lia', 'Hendra', 'Putri', 'Bayu', 'Mega'],
+  iklan: [                    // kali = pengali kedatangan per hari kampanye (bukan untuk ?tune)
+    { id: 'brosur', nama: 'Brosur', biaya: 75000, kali: [1.15], ket: 'Disebar di sekitar kampung. Murah, efek kecil, 1 hari.' },
+    { id: 'koran', nama: 'Iklan koran lokal', biaya: 250000, kali: [1.35, 1.2, 1.1], ket: '3 hari, efek menurun tiap hari.' },
+    { id: 'influencer', nama: 'Influencer', biaya: 700000, kali: [1.9, 1.4], gagalPeluang: 0.4, kaliGagal: [1.1, 1.0], ket: '2 hari. Bisa viral, bisa sepi. Untung-untungan.' },
+    { id: 'promo', nama: 'Promo diskon 20%', biaya: 0, kali: [1.6], diskon: 0.2, ket: '1 hari. Sangat ramai, tapi semua harga turun 20%.' }
+  ]
 };

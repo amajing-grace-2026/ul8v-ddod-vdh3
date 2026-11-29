@@ -93,3 +93,24 @@ canvas { touch-action: none; }
 #iklan h2 { font-size: 30px; }
 .iklan-progres { width: min(320px, 80vw); height: 8px; background: #333a52; border-radius: 4px; overflow: hidden; }
 .iklan-progres i { display: block; height: 100%; width: 0; background: #f29e4c; transition: width .9s linear; }
+
+/* babak 2: kafe */
+.tab { flex-wrap: wrap; }
+.tab button { flex: 1 1 30%; }
+.sub-judul { font-size: 17px; margin: 12px 0 2px; color: #f3e3c3; }
+.nilai { display: inline-block; margin-right: 10px; white-space: nowrap; }
+.nilai .bar { display: inline-block; width: 50px; height: 8px; background: #20243a; border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.nilai .bar i { display: block; height: 100%; background: #f1c232; }
+.item button + button { margin-left: 4px; }
+.item button.saran { background: #6aa84f; color: #fff; }
+.item.rahasia { opacity: .8; font-style: italic; }
+.wajan { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.wajan button { border: 3px solid transparent; }
+.wajan button.pilih { border-color: #fff; box-shadow: 0 0 0 2px #6aa84f; }
+#tab-racik { display: flex; gap: 6px; margin: 6px 0 2px; }
+#tab-racik[hidden] { display: none; }
+#tab-racik button { flex: 1; min-height: 36px; font-size: 14px; background: #444a63; color: #fff8ec; }
+#tab-racik button.aktif { background: #f29e4c; color: #2a1a0e; }
+#bahan button em { position: absolute; top: 2px; right: 6px; font-size: 14px; font-style: normal; opacity: .8; }
+#bahan button em.tipis { color: #e0533d; opacity: 1; font-weight: 900; }
+#laporan td[colspan] { text-align: left; font-size: 14px; line-height: 1.45; padding-top: 6px; }

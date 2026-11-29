@@ -29,9 +29,26 @@ window.TIPS = [
 ];
 
 window.ENDING = {
-  kafe: { judul: 'Naik Kelas!', teks: 'Dari gerobak sachet menjadi kafe yang ramai. Ibu datang di hari peresmian, Bu Ratmi memotong pita, dan Pak Darto jadi pelanggan pertama.' },
+  kafe: { judul: 'Kafe Legendaris!', teks: 'Dari gerobak sachet menjadi kafe di ruko yang selalu ramai. Ibu datang tiap Minggu, Bu Ratmi memotong pita cabang baru, dan Pak Darto mengaku kalah. Kamu boleh terus mengelola kafe ini.' },
   kedai: { judul: 'Kedai Kebanggaan Kampung', teks: 'Belum jadi kafe, tapi kedaimu jadi tempat berkumpul warga. Mimpi kafe tinggal selangkah lagi.' },
   warung: { judul: 'Warung yang Bertahan', teks: 'Warungmu bertahan di tengah persaingan. Pelanggan setia tetap datang setiap pagi.' },
   gerobak: { judul: 'Tetap di Gerobak', teks: 'Tiga puluh hari berlalu dan gerobakmu masih di tempat yang sama. Tapi kamu sudah belajar banyak. Coba lagi?' },
   bangkrut: { judul: 'Gulung Tikar', teks: 'Sewa menunggak terlalu sering dan Bu Ratmi terpaksa meminta lapaknya kembali. Setiap usaha besar pernah jatuh. Coba lagi?' }
 };
+
+// Babak 2: pindah ke ruko
+window.BABAK2 = {
+  judul: 'Naik Kelas! Babak 2',
+  teks: 'Ruko di belakang lapakmu akhirnya kamu sewa. Sekarang kamu pemilik kafe sungguhan: atur meja dan dekorasi, rekrut kasir, barista, dan pelayan, pilih cara beriklan, dan belanja stok bahan tiap malam. Hati-hati: salah saji ke tamu atau salah pakai uang bisa membuat kafe gulung tikar. Tidak ada batas hari lagi. Target: Kafe Legendaris (reputasi 90, dekorasi level 3, dan untung Rp 800.000 dalam sehari).',
+  surat: { dari: 'Bu Ratmi', teks: 'Selamat ya, Nak! Ini kunci rukonya. Ibu titipkan stok bahan pindahan untuk hari pertama. Ingat: di kafe, tiap tamu harus kamu sajikan pesanannya sendiri. Ketuk tamunya dulu, baru Sajikan.' }
+};
+window.TIPS_KAFE = [
+  'Bahan seperti susu, roti, dan pisang bisa basi. Beli secukupnya, lihat saran di tab Stok.',
+  'Iklan hanya berguna kalau kafemu sanggup melayani. Kalau banyak tamu batal karena antrean penuh, tambah meja dulu.',
+  'Kasir yang kurang teliti membuat kas bocor sedikit demi sedikit. Cek laporan "Kas hilang".',
+  'Coba bahan-bahan di Dapur. Pelanggan suka makanan baru, dan harganya lebih mahal dari minuman.',
+  'Meja kotor mengurangi tempat. Ketuk meja kotor untuk membersihkan, atau rekrut pelayan.',
+  'Promo diskon membuat ramai, tapi untung per gelas turun. Lihat analisis iklan besok malam.',
+  'Barista yang teliti jarang salah racik. Barista ceroboh membuat tamu kesal dan stok terbuang.',
+  'Dekorasi menarik lebih banyak tamu dan tip. Biayanya besar, jadi pastikan stok dan karyawan sudah beres.'
+];

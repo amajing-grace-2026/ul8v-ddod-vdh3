@@ -36,6 +36,7 @@
   </div>
 
   <div id="panel-racik" hidden>
+    <div id="tab-racik" hidden><button id="rt-minum" class="aktif">Minuman</button><button id="rt-makan">Makanan</button></div>
     <div class="gelas-baris">
       <div id="gelas">Gelas kosong</div>
       <button id="btn-buang" class="sekunder">Buang</button>
@@ -74,6 +75,10 @@
         <button id="tab-upgrade" class="aktif">Upgrade</button>
         <button id="tab-menu">Menu</button>
         <button id="tab-tahap">Naik Kelas</button>
+        <button id="tab-staf" hidden>Staf</button>
+        <button id="tab-iklan" hidden>Iklan</button>
+        <button id="tab-stok" hidden>Stok</button>
+        <button id="tab-dapur" hidden>Dapur</button>
       </div>
       <div id="toko"></div>
       <button id="btn-besok" class="besar">Buka Hari 2</button>
@@ -85,8 +90,17 @@
     <h2 id="tamat-judul">Tamat</h2>
     <p class="sub" id="tamat-teks"></p>
     <p class="kecil" id="ringkasan"></p>
+    <button id="btn-lanjut-main" class="besar" hidden>Lanjut kelola kafe</button>
     <button id="btn-lagi" class="besar">Main lagi</button>
     <p class="kecil donasi">Terima kasih sudah main. <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung Amajing Labs</a> &middot; <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a></p>
+  </section>
+
+  <section id="babak2" class="panel" hidden>
+    <div class="kartu bos">
+      <h2 id="babak2-judul"></h2>
+      <p class="sub" id="babak2-teks"></p>
+      <button id="btn-babak2" class="besar">Masuk ke ruko</button>
+    </div>
   </section>
 
   <section id="tawaran" class="panel" hidden>
