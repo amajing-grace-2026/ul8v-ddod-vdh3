@@ -33,6 +33,20 @@ window.CONFIG = {
   // --- bangkrut ---
   nunggakMaks: 3,            // kali tidak bisa bayar sewa sebelum bangkrut [1, 10]
 
+  // --- bos besar & video berhadiah ---
+  bosMulaiHari: 2,           // bos besar mulai mampir sejak hari ke- [1, 30]
+  bosPeluang: 0.7,           // peluang bos mampir dalam satu hari [0, 1]
+  bosTunggu: 25,             // detik bos menunggu diketuk sebelum pergi [5, 60]
+  boosterDetik: 60,          // lama booster pendapatan (detik waktu game) [10, 180]
+  peluangBooster: 0.6,       // peluang tawaran booster (sisanya tawaran modal) [0, 1]
+  iklanContohDetik: 15,      // panjang video contoh selama belum ada jaringan iklan [3, 30]
+  boosterKali: [1.5, 2, 3],           // pilihan acak pengali pendapatan (bukan untuk ?tune)
+  bonusModal: [25000, 50000, 100000], // pilihan acak tambahan modal (bukan untuk ?tune)
+
+  // --- kamera ---
+  zoomMin: 0.8,              // [0.5, 1]
+  zoomMaks: 2.5,             // [1, 4]
+
   // --- tahap usaha (bukan untuk ?tune: daftar) ---
   tahap: [
     { id: 'gerobak', nama: 'Gerobak',     antre: 2, datangTiap: 6,   hargaKali: 1.0,  sewa: 5000,   biaya: 0 },
