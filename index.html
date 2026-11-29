@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1d2233">
+  <title>Warung Kopi Naik Kelas</title>
+  <link rel="icon" href="ikon-192.png">
+  <link rel="apple-touch-icon" href="ikon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+  <canvas id="layar"></canvas>
+
+  <div id="hud" hidden>
+    <div class="baris">
+      <span id="hud-hari">Hari 1</span>
+      <span id="hud-waktu" class="jam">07:00</span>
+      <span id="hud-uang">Rp 0</span>
+      <button id="btn-suara" aria-label="Suara">Suara</button>
+      <button id="btn-jeda" aria-label="Jeda">II</button>
+    </div>
+    <div class="baris kedua">
+      <span id="hud-tahap">Gerobak</span>
+      <span id="hud-rep">Reputasi 50</span>
+      <span id="hud-kejadian"></span>
+    </div>
+  </div>
+  <div id="toast" hidden></div>
+
+  <div id="panel-racik" hidden>
+    <div id="pesanan"></div>
+    <div class="gelas-baris">
+      <div id="gelas">Gelas kosong</div>
+      <button id="btn-buang" class="sekunder">Buang</button>
+      <button id="btn-sajikan">Sajikan</button>
+    </div>
+    <div id="bahan"></div>
+  </div>
+
+  <section id="judul" class="panel">
+    <h1 id="nama-game">Warung Kopi<br><span>Naik Kelas</span></h1>
+    <p class="sub">Dari gerobak pinggir jalan menjadi kafe dalam 30 hari.</p>
+    <button id="btn-lanjut-simpan" class="besar" hidden>Lanjut</button>
+    <button id="btn-main" class="besar">Mulai baru</button>
+    <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
+    <footer class="brand">
+      Dibuat oleh <b>Amajing Labs</b> &middot;
+      <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a> &middot;
+      <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a>
+    </footer>
+  </section>
+
+  <section id="jeda" class="panel" hidden>
+    <h2>Jeda</h2>
+    <button id="btn-lanjut" class="besar">Lanjut</button>
+  </section>
+
+  <section id="malam" class="panel gulir" hidden>
+    <div class="kartu">
+      <h2 id="malam-judul">Tutup Hari 1</h2>
+      <table id="laporan"></table>
+      <div id="surat" class="surat"></div>
+      <div class="tab">
+        <button id="tab-upgrade" class="aktif">Upgrade</button>
+        <button id="tab-menu">Menu</button>
+        <button id="tab-tahap">Naik Kelas</button>
+      </div>
+      <div id="toko"></div>
+      <button id="btn-besok" class="besar">Buka Hari 2</button>
+      <p class="kecil donasi">Suka game ini? Game ini gratis. <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi pembuatnya</a> supaya ada hari-hari baru.</p>
+    </div>
+  </section>
+
+  <section id="kalah" class="panel" hidden>
+    <h2 id="tamat-judul">Tamat</h2>
+    <p class="sub" id="tamat-teks"></p>
+    <p class="kecil" id="ringkasan"></p>
+    <button id="btn-lagi" class="besar">Main lagi</button>
+    <p class="kecil donasi">Terima kasih sudah main. <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung Amajing Labs</a> &middot; <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a></p>
+  </section>
+
+  <script src="config.js"></script>
+  <script src="cerita.js"></script>
+  <script src="rng.js"></script>
+  <script src="game.js"></script>
+  <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>

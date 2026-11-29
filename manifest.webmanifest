@@ -1,0 +1,24 @@
+{
+    "name":  "Warung Kopi Naik Kelas",
+    "short_name":  "Warung Kopi Naik Kelas",
+    "start_url":  "./",
+    "display":  "fullscreen",
+    "background_color":  "#0f1226",
+    "theme_color":  "#0f1226",
+    "orientation":  "any",
+    "lang":  "id",
+    "icons":  [
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "192x192",
+                      "src":  "ikon-192.png"
+                  },
+                  {
+                      "purpose":  "any maskable",
+                      "type":  "image/png",
+                      "sizes":  "512x512",
+                      "src":  "ikon-512.png"
+                  }
+              ]
+}
