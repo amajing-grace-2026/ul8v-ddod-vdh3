@@ -114,3 +114,23 @@ canvas { touch-action: none; }
 #bahan button em { position: absolute; top: 2px; right: 6px; font-size: 14px; font-style: normal; opacity: .8; }
 #bahan button em.tipis { color: #e0533d; opacity: 1; font-weight: 900; }
 #laporan td[colspan] { text-align: left; font-size: 14px; line-height: 1.45; padding-top: 6px; }
+
+.atur-suara { display: flex; flex-direction: column; gap: 6px; width: min(300px, 86vw); font-size: 15px; }
+.atur-suara label { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.atur-suara input[type=range] { flex: 1; accent-color: #f29e4c; height: 28px; }
+.atur-suara span { width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+
+.btn-data { font-size: 15px; }
+.tombol-data { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tombol-data button { flex: 1 1 30%; font-size: 14px; }
+#kode-data { width: 100%; font: 14px/1.4 ui-monospace, monospace; border-radius: 8px; padding: 8px; background: #1d2233; color: #fff8ec; border: 1px solid #444a63; user-select: text; -webkit-user-select: text; }
+#data .kartu > .besar { display: block; margin: 10px auto 0; }
+
+#daftar-pemilik { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.kartu-pemilik { display: flex; align-items: center; gap: 12px; text-align: left; background: #353b54; color: #fff8ec; font-weight: 400; font-size: 14px; line-height: 1.4; padding: 8px 10px; border: 2px solid transparent; }
+.kartu-pemilik:hover, .kartu-pemilik:focus-visible { border-color: #f29e4c; }
+.kartu-pemilik canvas { position: static; inset: auto; flex: 0 0 auto; width: 84px; height: 96px; border-radius: 10px; }
+.kartu-pemilik b { font-size: 17px; }
+.kartu-pemilik i { opacity: .8; }
+.kartu-pemilik em { display: block; font-style: normal; font-weight: 800; color: #ffd27a; margin: 2px 0; }
+#btn-batal-pemilik { display: block; margin: 6px auto 0; }

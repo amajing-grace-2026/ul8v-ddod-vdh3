@@ -24,13 +24,28 @@
   }
 
   // ---------- simpan ----------
-  function muatSimpan() { try { return JSON.parse(localStorage.getItem(KUNCI_SIMPAN)); } catch (e) { return null; } }
-  function simpan() { try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ p: g.p, mute: mute })); } catch (e) { /* incognito/penuh */ } }
-  function hapusSimpan() { try { localStorage.removeItem(KUNCI_SIMPAN); } catch (e) { /* abaikan */ } }
+  // Simpanan memakai kunci tetap per alamat situs, jadi update game TIDAK menghapusnya.
+  // Salinan kedua (KUNCI_CADANGAN) dipakai bila simpanan utama rusak.
+  var KUNCI_CADANGAN = KUNCI_SIMPAN + '-cadangan';
+  function bacaKunci(k) { try { var s = JSON.parse(localStorage.getItem(k)); return s && s.p ? s : null; } catch (e) { return null; } }
+  function muatSimpan() { return bacaKunci(KUNCI_SIMPAN) || bacaKunci(KUNCI_CADANGAN); }
+  function simpan() {
+    try {
+      var lama = localStorage.getItem(KUNCI_SIMPAN);
+      if (lama) localStorage.setItem(KUNCI_CADANGAN, lama);
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({ p: g.p, mute: mute, disimpan: Date.now() }));
+    } catch (e) { /* incognito/penuh */ }
+  }
+  function mintaSimpanPermanen() { // supaya browser (terutama iPhone) tidak menghapus data saat ruang penuh/lama tidak dibuka
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(function (ok) { g.permanen = ok; }); } catch (e) { /* abaikan */ }
+  }
+  function hapusSimpan() { try { localStorage.removeItem(KUNCI_SIMPAN); localStorage.removeItem(KUNCI_CADANGAN); } catch (e) { /* abaikan */ } }
   var simpanan = muatSimpan();
   var KUNCI_SETELAN = 'amj-warung-kopi-naik-kelas-setelan';
   var setelan = (function () { try { return JSON.parse(localStorage.getItem(KUNCI_SETELAN)) || {}; } catch (e) { return {}; } })();
-  function simpanSetelan() { try { localStorage.setItem(KUNCI_SETELAN, JSON.stringify({ mute: mute, musik: laguId, zoom: g.zoom })); } catch (e) { /* abaikan */ } }
+  function simpanSetelan() { try { localStorage.setItem(KUNCI_SETELAN, JSON.stringify({ mute: mute, musik: laguId, zoom: g.zoom, volMusik: volMusik, volEfek: volEfek, petunjuk: petunjuk })); } catch (e) { /* abaikan */ } }
+  var volMusik = setelan.volMusik != null ? setelan.volMusik : 0.7, volEfek = setelan.volEfek != null ? setelan.volEfek : 0.8;
+  var petunjuk = setelan.petunjuk || 'selalu'; // 'selalu' = resep selalu tampil di gelembung, 'hafal' = hilang setelah disajikan 3x
   var mute = setelan.mute != null ? !!setelan.mute : !!(simpanan && simpanan.mute);
 
   // ---------- suara prosedural ----------
@@ -39,18 +54,32 @@
     if (S.ok || S.gagal) return;
     try {
       var a = new (window.AudioContext || window.webkitAudioContext)();
-      var m = a.createGain(); m.connect(a.destination);
-      var mus = a.createGain(); mus.gain.value = 0.55; mus.connect(m);
+      var kp = a.createDynamicsCompressor(); kp.connect(a.destination); // cegah pecah saat musik + efek keras
+      var m = a.createGain(); m.connect(kp);
+      var sfx = a.createGain(); sfx.connect(m);
+      var mus = a.createGain(); mus.connect(m);
       var nb = a.createBuffer(1, a.sampleRate, a.sampleRate), nd = nb.getChannelData(0);
       for (var i = 0; i < nd.length; i++) nd[i] = acak(i + 77) * 2 - 1;
-      S = { ok: true, a: a, m: m, mus: mus, noise: nb };
+      S = { ok: true, a: a, m: m, mus: mus, sfx: sfx, noise: nb };
+      aturVolume();
       suaraMute(mute);
       musikMulai();
     } catch (e) { S = { gagal: true }; }
   }
+  // musik dibuat dari nada-nada lembut, jadi butuh penguatan lebih besar daripada efek
+  function aturVolume() {
+    if (S.ok) { S.mus.gain.value = volMusik * 1.8; S.sfx.gain.value = volEfek * 0.9; }
+    document.querySelectorAll('.vol-musik').forEach(function (r) { r.value = Math.round(volMusik * 100); r.nextElementSibling.textContent = Math.round(volMusik * 100) + '%'; });
+    document.querySelectorAll('.vol-efek').forEach(function (r) { r.value = Math.round(volEfek * 100); r.nextElementSibling.textContent = Math.round(volEfek * 100) + '%'; });
+  }
+  document.querySelectorAll('.vol-musik').forEach(function (r) { r.addEventListener('input', function () { suaraInit(); volMusik = r.value / 100; aturVolume(); simpanSetelan(); }); });
+  document.querySelectorAll('.vol-efek').forEach(function (r) {
+    r.addEventListener('input', function () { suaraInit(); volEfek = r.value / 100; aturVolume(); simpanSetelan(); });
+    r.addEventListener('change', function () { bunyi.denting(); }); // contoh bunyi
+  });
   function suaraMute(v) {
     mute = v; $('btn-suara').classList.toggle('mati', v);
-    if (S.ok) S.m.gain.value = v ? 0 : 0.5;
+    if (S.ok) S.m.gain.value = v ? 0 : 1;
     simpanSetelan();
   }
 
@@ -132,13 +161,16 @@
     if (S.ok) { if (S.a.state === 'suspended') S.a.resume(); M.langkah = 0; M.waktu = S.a.currentTime + 0.05; }
   }
   document.querySelectorAll('.btn-musik').forEach(function (b) { b.onclick = gantiLagu; });
-  labelMusik();
+  labelMusik(); aturVolume();
+  function labelPetunjuk() { $('btn-petunjuk').textContent = 'Petunjuk resep: ' + (petunjuk === 'hafal' ? 'hilang setelah hafal' : 'selalu tampil'); }
+  $('btn-petunjuk').onclick = function () { petunjuk = petunjuk === 'hafal' ? 'selalu' : 'hafal'; labelPetunjuk(); simpanSetelan(); };
+  labelPetunjuk();
   function nada(f1, f2, dur, tipe, vol, tunda) {
     if (!S.ok || mute) return;
     var a = S.a, t = a.currentTime + (tunda || 0), o = a.createOscillator(), gn = a.createGain();
     o.type = tipe || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.linearRampToValueAtTime(f2, t + dur);
     gn.gain.setValueAtTime(vol || 0.2, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(gn); gn.connect(S.m); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(gn); gn.connect(S.sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   var bunyi = {
     bahan: function () { nada(900, 700, 0.06, 'triangle', 0.12); },
@@ -160,6 +192,11 @@
   function tahap() { return C.tahap[g.p.tahap]; }
   function punya(id) { return !!g.p.punya[id]; }
   function diKafe() { return !!(g.p && g.p.tahap >= 3); }
+  var PEMILIK = {}; C.pemilik.forEach(function (o) { PEMILIK[o.id] = o; });
+  function pemilik() { return g.p && g.p.pemilik ? PEMILIK[g.p.pemilik] : null; }
+  function efek(k) { var o = pemilik(); return o && o.efek[k] ? o.efek[k] : 1; }
+  function hargaBahan(b) { return Math.round((b.beli || 0) * efek('bahan')); }
+  function sewaHarian(t) { return Math.round((t || tahap()).sewa * efek('sewa') / 500) * 500; }
   function syaratOk(s) {
     if (!s) return true;
     if (s.indexOf('menu:') === 0) return !!g.p.menu[s.slice(5)];
@@ -183,7 +220,7 @@
     return batas(C.kafeAntreDasar + g.p.kafe.meja - kotor, 2, C.kafeAntreMaks);
   }
   function diskonHariIni() { return g.iklanHari && g.iklanHari.diskon ? g.iklanHari.diskon : 0; }
-  function hargaJual(m) { return Math.round(m.harga * tahap().hargaKali * (1 - diskonHariIni()) / 500) * 500; }
+  function hargaJual(m) { return Math.round(m.harga * tahap().hargaKali * efek('harga') * (1 - diskonHariIni()) / 500) * 500; }
   function rapikanProgres(p) { // simpanan lama -> lengkapi data baru
     if (!p.kafe) p.kafe = { meja: 1, dekor: 0, dapur: false };
     if (!p.staf) p.staf = { kasir: null, barista: null, pelayan: null };
@@ -194,8 +231,20 @@
     return p;
   }
 
-  function mulaiBaru() { g.p = rapikanProgres(progresBaru()); hapusSimpan(); mulaiHari(); }
+  function mulaiBaru(idPemilik) { mintaSimpanPermanen(); g.p = rapikanProgres(progresBaru()); g.p.pemilik = idPemilik || null; hapusSimpan(); mulaiHari(); }
+  function bukaPilihPemilik() {
+    var box = $('daftar-pemilik'); box.innerHTML = '';
+    C.pemilik.forEach(function (o) {
+      var k = el('button', 'kartu-pemilik', '<canvas width="84" height="96"></canvas><span><b>' + o.nama + '</b> <i>' + o.julukan + '</i><em>' + o.buff + '</em>' + o.cerita + '</span>');
+      k.onclick = function () { suaraInit(); mulaiBaru(o.id); };
+      box.appendChild(k);
+      gambarPotret(k.querySelector('canvas'), o.rupa);
+    });
+    g.layar = 'pemilik'; tampil();
+  }
+  $('btn-batal-pemilik').onclick = function () { g.layar = 'judul'; tampil(); };
   function lanjutSimpanan() {
+    mintaSimpanPermanen();
     g.p = rapikanProgres(simpanan.p);
     if (g.p.lapTerakhir) { g.lap = g.p.lapTerakhir; bukaMalam(); } else mulaiHari();
   }
@@ -241,7 +290,7 @@
     var rep = 1 + C.repPengaruhDatang * (0.5 - g.p.rep / 100);
     var kafe = 1;
     if (diKafe()) kafe = (1 - C.dekorDatang * g.p.kafe.dekor) / (g.iklanHari ? g.iklanHari.kali : 1);
-    return tahap().datangTiap * kali * rep * kafe * (punya('neon') ? C.neonKali : 1) * RNG.range(1 - C.datangAcak, 1 + C.datangAcak);
+    return tahap().datangTiap * kali * rep * kafe / efek('datang') * (punya('neon') ? C.neonKali : 1) * RNG.range(1 - C.datangAcak, 1 + C.datangAcak);
   }
   function sabarKasir() {
     var k = g.p.staf.kasir;
@@ -264,7 +313,7 @@
     });
     var total = bobot.reduce(function (a, b) { return a + b; }, 0), r = RNG.range(0, total), m = pilihan[0];
     for (var i = 0; i < pilihan.length; i++) { r -= bobot[i]; if (r <= 0) { m = pilihan[i]; break; } }
-    var sabar = (C.sabarDasar + Math.max(0, m.resep.length - 2) * 3) * (punya('speaker') ? C.sabarSpeakerKali : 1) * g.kejadian.sabarKali * sabarKasir();
+    var sabar = (C.sabarDasar + Math.max(0, m.resep.length - 2) * 3) * (punya('speaker') ? C.sabarSpeakerKali : 1) * g.kejadian.sabarKali * sabarKasir() * efek('sabar');
     idPel++;
     var kosong = m.resep.filter(function (b) { return pakaiStok(BAHAN[b]) && stok(b) <= 0; });
     if (kosong.length) { // bahan habis: tamu kecewa dan pergi
@@ -344,7 +393,7 @@
     var tipKali = 1;
     if (diKafe()) { var pl = g.p.staf.pelayan; tipKali = 1 + C.dekorTip * g.p.kafe.dekor + (pl ? 0.03 * pl.ramah : 0); }
     var tip = olehBarista ? 0 : Math.round(harga * C.tipMaks * tipKali * batas((sisa - 0.3) / 0.7, 0, 1) * (0.5 + g.p.rep / 200) / 100) * 100;
-    var modal = diKafe() ? 0 : Math.round(harga * C.modalPersen); // di kafe modal sudah dibayar lewat stok
+    var modal = diKafe() ? 0 : Math.round(harga * C.modalPersen * efek('bahan')); // di kafe modal sudah dibayar lewat stok
     var kali = g.boost ? g.boost.kali : 1, dapat = Math.round((harga + tip) * kali);
     var ks = g.p.staf.kasir, hilang = diKafe() && ks ? Math.round(dapat * C.kasirBocor * (5 - ks.teliti) / 100) * 100 : 0;
     g.p.uang += dapat - modal - hilang; g.lap.bonus += dapat - harga - tip; g.lap.kasHilang += hilang;
@@ -396,6 +445,70 @@
       if (gerak(o, o.rute[0][0], o.rute[0][1], dt, o.cepat)) { o.rute.shift(); if (!o.rute.length && o.duduk > 0) o.jalan = 0; }
     }
   }
+
+  // ---------- data & cadangan (kode bisa dipindah ke HP lain / alamat baru) ----------
+  var AWALAN_KODE = 'WKNK1.', layarSebelumData = 'judul';
+  function buatKode() {
+    var s = muatSimpan(); if (!s) return null;
+    var isi = JSON.stringify({ s: s, setelan: setelan, dibuat: Date.now() });
+    return AWALAN_KODE + btoa(unescape(encodeURIComponent(isi)));
+  }
+  function bacaKode(kode) {
+    kode = (kode || '').replace(/\s+/g, '');
+    if (kode.indexOf(AWALAN_KODE) !== 0) return null;
+    try { var d = JSON.parse(decodeURIComponent(escape(atob(kode.slice(AWALAN_KODE.length))))); return d && d.s && d.s.p && d.s.p.hari ? d : null; } catch (e) { return null; }
+  }
+  function pulihkan(kode) {
+    var d = bacaKode(kode);
+    if (!d) return 'Kode tidak valid. Pastikan disalin lengkap, diawali ' + AWALAN_KODE;
+    var kini = muatSimpan();
+    if (kini && g.konfirmPulih !== kode) { g.konfirmPulih = kode; return 'Progres di HP ini (Hari ' + kini.p.hari + ') akan diganti cadangan (Hari ' + d.s.p.hari + '). Tekan Pulihkan sekali lagi untuk yakin.'; }
+    g.konfirmPulih = null;
+    try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(d.s)); } catch (e) { return 'Gagal menyimpan: ruang penyimpanan browser penuh atau mode penyamaran.'; }
+    simpanan = muatSimpan(); rapikanProgres(simpanan.p);
+    return 'OK';
+  }
+  function statusData() {
+    var s = muatSimpan();
+    $('data-status').textContent = s ? 'Simpanan sekarang: Hari ' + s.p.hari + ' - ' + C.tahap[s.p.tahap].nama + ' - ' + rupiah(s.p.uang) + '.' : 'Belum ada progres tersimpan di HP ini.';
+  }
+  function bukaData() {
+    if (g.layar === 'data') return;
+    layarSebelumData = g.layar; g.layar = 'data'; $('kode-data').value = ''; statusData(); tampil();
+  }
+  document.querySelectorAll('.btn-data').forEach(function (b) { b.onclick = bukaData; });
+  $('btn-tutup-data').onclick = function () { g.layar = layarSebelumData; tampil(); };
+  $('btn-buat-kode').onclick = function () {
+    var k = buatKode();
+    $('kode-data').value = k || ''; toast(k ? 'Kode cadangan dibuat. Salin atau unduh.' : 'Belum ada progres untuk dicadangkan.', 2);
+  };
+  $('btn-salin-kode').onclick = function () {
+    var t = $('kode-data'); if (!t.value) t.value = buatKode() || '';
+    if (!t.value) return;
+    t.select();
+    var ok = function () { toast('Kode disalin', 1.4); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(ok, function () { try { document.execCommand('copy'); ok(); } catch (e) { /* abaikan */ } });
+    else { try { document.execCommand('copy'); ok(); } catch (e) { /* abaikan */ } }
+  };
+  $('btn-unduh-kode').onclick = function () {
+    var k = $('kode-data').value || buatKode(); if (!k) return toast('Belum ada progres untuk dicadangkan.', 2);
+    var s = muatSimpan(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([k], { type: 'text/plain' }));
+    a.download = 'warung-kopi-cadangan-hari-' + s.p.hari + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  function selesaiPulih(hasil) {
+    if (hasil !== 'OK') { toast(hasil, 2.6); return; }
+    toast('Progres dipulihkan!', 2); statusData();
+    g.layar = 'judul'; tampil();
+  }
+  $('btn-pulihkan').onclick = function () { selesaiPulih(pulihkan($('kode-data').value)); };
+  $('btn-pilih-file').onclick = function () { $('file-data').click(); };
+  $('file-data').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { selesaiPulih(pulihkan(String(r.result))); }; r.readAsText(f);
+    this.value = '';
+  };
 
   // ---------- karyawan kafe ----------
   function kerjaStaf(dt) {
@@ -562,7 +675,7 @@
   function tutupHari() {
     g.antre.forEach(function (p) { pulang(p, 'biasa'); }); g.antre = []; g.gelas = [];
     var L = g.lap;
-    L.sewa = tahap().sewa; L.namaTahap = tahap().nama;
+    L.sewa = sewaHarian(); L.namaTahap = tahap().nama;
     if (diKafe()) {
       L.gaji = 0; L.gajiRinci = [];
       ['kasir', 'barista', 'pelayan'].forEach(function (r) { var s = g.p.staf[r]; if (s) { L.gaji += s.gaji; L.gajiRinci.push(C.staf[r].nama + ' ' + s.nama); } });
@@ -644,7 +757,7 @@
 
   // ---------- stok, karyawan, upgrade kafe, dapur ----------
   function beliStok(id, n) {
-    var b = BAHAN[id], biaya = b.beli * n;
+    var b = BAHAN[id], biaya = hargaBahan(b) * n;
     if (!diKafe() || !syaratOk(b.butuh) || b.tanpaStok || g.p.uang < biaya) return false;
     g.p.uang -= biaya; g.p.stok[id] = stok(id) + n; g.p.belanjaMalam += biaya;
     bunyi.kasir(); simpan(); return true;
@@ -771,8 +884,8 @@
       return { jenis: 'menu', id: m.id, nama: m.nama + ' - ' + rupiah(hargaJual(m)), ket: m.resep.map(function (b) { return BAHAN[b].nama; }).join(' + '), biaya: m.biaya, punya: !!g.p.menu[m.id], kunci: kunci };
     });
     if (tabAktif === 'tahap') return C.tahap.slice(1).map(function (t, i) {
-      var idx = i + 1, ket = t.id === 'kafe' ? 'Sewa ruko di belakang lapak. Babak 2: karyawan, iklan, stok bahan, makanan. Sewa ' + rupiah(t.sewa) + '/hari.'
-        : 'Antrean ' + t.antre + ', harga x' + t.hargaKali + ', sewa ' + rupiah(t.sewa) + '/hari';
+      var idx = i + 1, ket = t.id === 'kafe' ? 'Sewa ruko di belakang lapak. Babak 2: karyawan, iklan, stok bahan, makanan. Sewa ' + rupiah(sewaHarian(t)) + '/hari.'
+        : 'Antrean ' + t.antre + ', harga x' + t.hargaKali + ', sewa ' + rupiah(sewaHarian(t)) + '/hari';
       return { jenis: 'tahap', id: t.id, nama: t.id === 'kafe' ? 'Sewa Ruko jadi Kafe' : t.nama, ket: ket, biaya: t.biaya,
         punya: g.p.tahap >= idx, kunci: g.p.tahap < idx - 1 && 'Naik ke ' + C.tahap[idx - 1].nama + ' dulu' };
     });
@@ -814,10 +927,10 @@
     C.bahan.forEach(function (b) {
       if (b.tanpaStok || !syaratOk(b.butuh)) return;
       var saran = saranStok(b.id), d = el('div', 'item');
-      d.appendChild(el('div', null, '<b>' + b.nama + '</b> - stok ' + stok(b.id) + (b.basi ? ' <i>(basi ' + Math.round(b.basi * 100) + '%/malam)</i>' : '') + '<br>' + rupiah(b.beli) + '/porsi - kemarin terpakai ' + (g.p.pakaiKemarin[b.id] || 0) + (saran ? ' - <b>saran beli ' + saran + '</b>' : ' - cukup')));
+      d.appendChild(el('div', null, '<b>' + b.nama + '</b> - stok ' + stok(b.id) + (b.basi ? ' <i>(basi ' + Math.round(b.basi * 100) + '%/malam)</i>' : '') + '<br>' + rupiah(hargaBahan(b)) + '/porsi - kemarin terpakai ' + (g.p.pakaiKemarin[b.id] || 0) + (saran ? ' - <b>saran beli ' + saran + '</b>' : ' - cukup')));
       [10, 30].concat(saran && saran !== 10 && saran !== 30 ? [saran] : []).forEach(function (n) {
         var t = el('button', n === saran ? 'saran' : null, '+' + n);
-        t.disabled = g.p.uang < b.beli * n;
+        t.disabled = g.p.uang < hargaBahan(b) * n;
         t.onclick = function () { if (beliStok(b.id, n)) { bukaMalamUangSaja(); renderToko(); } };
         d.appendChild(t);
       });
@@ -948,13 +1061,13 @@
     if (S.ok) { if (document.hidden) S.a.suspend(); else S.a.resume(); }
   });
   function aksiUtama() {
-    if (g.layar === 'judul') { if (simpanan) lanjutSimpanan(); else mulaiBaru(); }
+    if (g.layar === 'judul') { if (simpanan) lanjutSimpanan(); else bukaPilihPemilik(); }
     else if (g.layar === 'malam') mulaiHari();
     else if (g.layar === 'jeda') jedaToggle();
     else if (g.layar === 'kalah') { g.layar = 'judul'; tampil(); }
   }
   function jedaToggle() { if (g.layar === 'main' || g.layar === 'jeda') { g.layar = g.layar === 'jeda' ? 'main' : 'jeda'; tampil(); } }
-  $('btn-main').onclick = function () { suaraInit(); mulaiBaru(); };
+  $('btn-main').onclick = function () { suaraInit(); bukaPilihPemilik(); };
   $('btn-lanjut-simpan').onclick = function () { suaraInit(); lanjutSimpanan(); };
   $('btn-lanjut').onclick = jedaToggle; $('btn-jeda').onclick = jedaToggle;
   $('btn-besok').onclick = mulaiHari;
@@ -1099,6 +1212,14 @@
       ctx.fillStyle = o.payung; ctx.beginPath(); ctx.ellipse(px, py, s * 0.33, s * 0.2, 0, Math.PI, 0); ctx.fill();
     }
     return [bx, hy - hr * 1.3];
+  }
+
+  function gambarPotret(kanvas, rupa) { // potret kecil memakai gambar orang yang sama dengan di adegan
+    var simpanCtx = ctx, s = [TW, TH, OX, OY];
+    ctx = kanvas.getContext('2d'); TW = 92; TH = 46; OX = kanvas.width / 2; OY = kanvas.height - 6;
+    ctx.fillStyle = '#353b54'; ctx.fillRect(0, 0, kanvas.width, kanvas.height);
+    orang(0, 0, { rupa: rupa, celemek: '#8a5a2b', wajah: 'senang', skala: 1 });
+    ctx = simpanCtx; TW = s[0]; TH = s[1]; OX = s[2]; OY = s[3];
   }
 
   // ---------- langit ----------
@@ -1340,7 +1461,7 @@
       }
     }
     // penjual & barista
-    orang(t === 0 ? 4.3 : 3.6, 0.6, { rupa: RUPA_PENJUAL, celemek: '#8a5a2b', angkat: g.aksiT > 0, skala: 1.05, wajah: 'senang' });
+    orang(t === 0 ? 4.3 : 3.6, 0.6, { rupa: !demo && pemilik() ? pemilik().rupa : RUPA_PENJUAL, celemek: '#8a5a2b', angkat: g.aksiT > 0, skala: 1.05, wajah: 'senang' });
     if (t === 3 && !demo) {
       var sf = g.p.staf;
       if (sf.barista) orang(2.2, 0.6, { rupa: rupaDari(sf.barista.rupa), baju: '#2b2b2b', celemek: '#3b2a20', angkat: g.baristaAksi > 0 });
@@ -1705,7 +1826,7 @@
     ctx.font = 'bold ' + fs + 'px system-ui';
     g.antre.forEach(function (p) {
       if (!p.kepala) return;
-      var m = MENU[p.menu], hafal = (g.p.hafal[m.id] || 0) >= C.hafalSetelah, baris = bungkus(m.nama, maks);
+      var m = MENU[p.menu], hafal = petunjuk === 'hafal' && (g.p.hafal[m.id] || 0) >= C.hafalSetelah, baris = bungkus(m.nama, maks);
       var lebar = 0; baris.forEach(function (b) { lebar = Math.max(lebar, ctx.measureText(b).width); });
       var titik = hafal ? 0 : m.resep.length; lebar = Math.max(lebar, titik * 23 - 3);
       var w = Math.ceil(lebar) + 16, h = baris.length * lh + (titik ? 25 : 0) + 17;
@@ -1780,7 +1901,7 @@
     $('hud-hari').textContent = diKafe() ? 'Hari ' + hr : 'Hari ' + Math.min(hr, C.jumlahHari) + '/' + C.jumlahHari;
     $('hud-waktu').textContent = ('0' + j).slice(-2) + ':' + ('0' + mnt).slice(-2);
     $('hud-uang').textContent = rupiah(g.p.uang);
-    $('hud-tahap').textContent = tahap().nama;
+    $('hud-tahap').textContent = tahap().nama + (pemilik() ? ' - ' + pemilik().nama : '');
     $('hud-rep').textContent = 'Reputasi ' + Math.round(g.p.rep);
     $('hud-kejadian').textContent = g.kejadian ? g.kejadian.nama : '';
     $('hud-boost').hidden = !g.boost;
@@ -1793,8 +1914,10 @@
     $('jeda').hidden = L !== 'jeda';
     $('malam').hidden = L !== 'malam';
     $('kalah').hidden = L !== 'kalah';
-    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2';
+    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2' || L === 'data' || L === 'pemilik';
     $('babak2').hidden = L !== 'babak2';
+    $('data').hidden = L !== 'data';
+    $('pemilik').hidden = L !== 'pemilik';
     $('panel-racik').hidden = L !== 'main';
     $('zoom').hidden = L !== 'main';
     $('tawaran').hidden = L !== 'tawaran';
@@ -1828,7 +1951,7 @@
         antre: g.antre.map(function (x) { return { menu: x.menu, sabar: +x.sabar.toFixed(1) }; }),
         gelas: g.gelas.slice(), lap: g.lap, punya: p ? Object.keys(p.punya) : [], menu: p ? Object.keys(p.menu) : [],
         bahanAktif: p ? C.bahan.filter(function (b) { return bahanAda(b.id); }).map(function (b) { return b.id; }) : [],
-        tamat: g.tamatJenis || null, mute: mute, suara: !!S.ok, layarUkuran: [W, H], bonus: g.lap ? g.lap.bonus : 0
+        tamat: g.tamatJenis || null, pemilik: p ? p.pemilik || null : null, mute: mute, suara: !!S.ok, layarUkuran: [W, H], bonus: g.lap ? g.lap.bonus : 0
       };
     },
     seed: function (n) { manual = true; RNG.seed(n); return this.state(); },
@@ -1838,7 +1961,7 @@
       (key === '+' ? ['+'] : key.split('+')).forEach(aksiTombol);
       return this.step(detik || LANGKAH);
     },
-    baru: function () { manual = true; mulaiBaru(); return this.state(); },
+    baru: function (idPemilik) { manual = true; mulaiBaru(idPemilik); return this.state(); },
     racik: function (menuId) { g.gelas = MENU[menuId].resep.slice(); renderGelas(); return this.state(); },
     sajikan: function () { sajikan(); return this.state(); },
     buang: function () { buang(); return this.state(); },

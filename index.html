@@ -8,7 +8,7 @@
   <title>Warung Kopi Naik Kelas</title>
   <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon-192.png">
-  <link rel="stylesheet" href="v20261129233033/style.css">
+  <link rel="stylesheet" href="v20261129235122/style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -51,6 +51,8 @@
     <button id="btn-lanjut-simpan" class="besar" hidden>Lanjut</button>
     <button id="btn-main" class="besar">Mulai baru</button>
     <button class="btn-musik sekunder">Musik: Santai</button>
+    <button class="btn-data sekunder">Data &amp; cadangan</button>
+    <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
     <footer class="brand">
       Dibuat oleh <b>Amajing Labs</b> &middot;
@@ -63,6 +65,9 @@
     <h2>Jeda</h2>
     <button id="btn-lanjut" class="besar">Lanjut</button>
     <button class="btn-musik sekunder">Musik: Santai</button>
+    <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
+    <button class="btn-data sekunder">Data &amp; cadangan</button>
+    <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">Zoom: tombol + / - , cubit dua jari, atau roda mouse. Geser layar untuk melihat sekitar.</p>
   </section>
 
@@ -95,6 +100,35 @@
     <p class="kecil donasi">Terima kasih sudah main. <a href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung Amajing Labs</a> &middot; <a href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a></p>
   </section>
 
+  <section id="pemilik" class="panel gulir" hidden>
+    <div class="kartu">
+      <h2>Pilih pemilik warung</h2>
+      <p class="kecil">Setiap pemilik punya satu kelebihan yang berlaku sampai tamat.</p>
+      <div id="daftar-pemilik"></div>
+      <button id="btn-batal-pemilik" class="sekunder">Kembali</button>
+    </div>
+  </section>
+
+  <section id="data" class="panel gulir" hidden>
+    <div class="kartu">
+      <h2>Data permainan</h2>
+      <p class="kecil">Progres tersimpan otomatis di HP ini dan <b>tidak hilang saat game diperbarui</b>. Data bisa hilang kalau data browser dihapus, ganti HP, atau alamat game berubah. Simpan kode cadangan di tempat aman (WhatsApp ke diri sendiri, catatan, atau unduh file).</p>
+      <p class="kecil" id="data-status"></p>
+      <div class="tombol-data">
+        <button id="btn-buat-kode">Buat kode cadangan</button>
+        <button id="btn-salin-kode" class="sekunder">Salin kode</button>
+        <button id="btn-unduh-kode" class="sekunder">Unduh file</button>
+      </div>
+      <textarea id="kode-data" rows="4" placeholder="Kode cadangan muncul di sini, atau tempel kode untuk memulihkan"></textarea>
+      <div class="tombol-data">
+        <button id="btn-pulihkan">Pulihkan dari kode</button>
+        <button id="btn-pilih-file" class="sekunder">Pulihkan dari file</button>
+        <input type="file" id="file-data" accept=".txt,text/plain" hidden>
+      </div>
+      <button id="btn-tutup-data" class="besar">Kembali</button>
+    </div>
+  </section>
+
   <section id="babak2" class="panel" hidden>
     <div class="kartu bos">
       <h2 id="babak2-judul"></h2>
@@ -121,11 +155,11 @@
     <button id="iklan-tutup" class="sekunder">Lewati</button>
   </section>
 
-  <script src="v20261129233033/config.js"></script>
-  <script src="v20261129233033/cerita.js"></script>
-  <script src="v20261129233033/rng.js"></script>
-  <script src="v20261129233033/iklan.js"></script>
-  <script src="v20261129233033/game.js"></script>
+  <script src="v20261129235122/config.js"></script>
+  <script src="v20261129235122/cerita.js"></script>
+  <script src="v20261129235122/rng.js"></script>
+  <script src="v20261129235122/iklan.js"></script>
+  <script src="v20261129235122/game.js"></script>
   <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

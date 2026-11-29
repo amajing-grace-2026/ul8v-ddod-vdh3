@@ -122,6 +122,21 @@ window.CONFIG = {
   rombonganJumlah: 4,         // pelanggan sekaligus saat rombongan [2, 8]
   hafalSetelah: 3,            // resep disembunyikan setelah menu disajikan sekian kali [1, 20]
 
+  // ===== PEMILIK WARUNG: dipilih saat Mulai baru, masing-masing satu kelebihan =====
+  // efek: harga (x harga jual), datang (x frekuensi tamu), sabar (x kesabaran), bahan (x modal/harga stok), sewa (x sewa)
+  pemilik: [
+    { id: 'joko', nama: 'Pak Joko', julukan: 'Mantan barista hotel', buff: 'Harga jual +10%', efek: { harga: 1.1 },
+      cerita: 'Dua puluh tahun meracik kopi di hotel, kini ingin punya usaha sendiri.', rupa: { kulit: '#c68642', rambut: 'peci', wr: '#1a1a1a', kain: '#1a1a1a', celana: '#3b3f4f', baju: '#6aa84f' } },
+    { id: 'sari', nama: 'Mbak Sari', julukan: 'Selebgram kampung', buff: 'Pengunjung +10%', efek: { datang: 1.1 },
+      cerita: 'Pengikutnya banyak. Sekali unggah foto, orang-orang berdatangan.', rupa: { kulit: '#e0ac69', rambut: 'hijab', wr: '#2b2018', kain: '#c27ba0', celana: '#2f4a6b', baju: '#f1c232' } },
+    { id: 'ucok', nama: 'Bang Ucok', julukan: 'Si paling ramah', buff: 'Tamu 20% lebih sabar', efek: { sabar: 1.2 },
+      cerita: 'Suka mengobrol dengan siapa saja. Tamu betah menunggu sambil bercerita.', rupa: { kulit: '#a86b3c', rambut: 'pendek', wr: '#1a1a1a', kain: '#e0533d', celana: '#2b2b2b', baju: '#e0533d' } },
+    { id: 'tini', nama: 'Bu Tini', julukan: 'Juragan hemat', buff: 'Modal & stok bahan 20% lebih murah', efek: { bahan: 0.8 },
+      cerita: 'Kenal semua pedagang di pasar. Selalu dapat harga grosir.', rupa: { kulit: '#f1c27d', rambut: 'hijab', wr: '#2b2018', kain: '#45818e', celana: '#5a4a3a', baju: '#8e7cc3' } },
+    { id: 'dimas', nama: 'Mas Dimas', julukan: 'Jago lobi', buff: 'Sewa 25% lebih murah', efek: { sewa: 0.75 },
+      cerita: 'Pandai bernegosiasi. Pemilik lapak dan ruko selalu memberi potongan.', rupa: { kulit: '#e0ac69', rambut: 'topi', wr: '#1a1a1a', kain: '#3d7fe0', celana: '#3b3f4f', baju: '#f2efe9' } }
+  ],
+
   // ===== BABAK 2: KAFE DI RUKO =====
   kafeAntreDasar: 2,          // antrean kafe = dasar + level meja - meja kotor [1, 5]
   kafeAntreMaks: 7,           // [3, 7]
