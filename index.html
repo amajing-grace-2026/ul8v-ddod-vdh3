@@ -8,7 +8,7 @@
   <title>Warung Kopi Naik Kelas</title>
   <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon-192.png">
-  <link rel="stylesheet" href="v20261130001000/style.css">
+  <link rel="stylesheet" href="v20261210065024/style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -60,9 +60,12 @@
     <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
     <footer class="brand">
-      Dibuat oleh <b>Amajing Labs</b> &middot;
-      <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a> &middot;
-      <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a>
+      <span class="dibuat">Dibuat oleh <img class="logo-inline" src="v20261210065024/logo-amajing.svg" alt="Amajing Labs"></span>
+      <span class="tautan">
+        <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a><i>&middot;</i>
+        <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a><i>&middot;</i>
+        <a class="link-panduan" href="#panduan">Panduan</a>
+      </span>
     </footer>
   </section>
 
@@ -71,6 +74,7 @@
     <button id="btn-lanjut" class="besar">Lanjut</button>
     <button class="btn-musik sekunder">Musik: Santai</button>
     <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
+    <button class="link-panduan sekunder">Panduan bermain</button>
     <button class="btn-data sekunder">Data &amp; cadangan</button>
     <button class="btn-capaian sekunder">Pencapaian 0/21</button>
     <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
@@ -142,6 +146,36 @@
     </div>
   </section>
 
+  <section id="panduan" class="panel gulir" hidden>
+    <div class="kartu panduan">
+      <h2>Panduan bermain</h2>
+      <h3>Tujuan</h3>
+      <p>Mulai dari gerobak kopi pinggir jalan. Kumpulkan uang, naikkan tahap usaha, lalu sewa ruko dan jadikan <b>Kafe Legendaris</b>. Mode Cerita punya batas hari; Mode Tanpa Batas boleh main terus.</p>
+      <h3>Melayani pembeli</h3>
+      <ol>
+        <li>Pesanan muncul di gelembung di atas kepala pembeli.</li>
+        <li>Ketuk bahan sesuai resep (HP) atau tekan angka 1-7 (laptop).</li>
+        <li>Ketuk <b>Sajikan</b> atau tekan Spasi. Salah racik? <b>Buang</b> atau Backspace.</li>
+      </ol>
+      <p>Cepat dan tepat menaikkan <b>reputasi</b> dan <b>kombo</b> (tip makin besar). Pembeli yang menunggu terlalu lama akan pergi.</p>
+      <h3>Malam hari</h3>
+      <p>Setelah toko tutup kamu melihat laporan untung, lalu bisa beli peralatan, menu baru, dan naik tahap. Sewa harian dipotong tiap malam: jangan sampai menunggak.</p>
+      <h3>Babak 2: Kafe</h3>
+      <p>Saat uang cukup, sewa ruko di belakang. Di kafe kamu mengatur stok bahan, meja dan dekor (sampai level 5), merekrut kasir, barista, dan pelayan, memasang iklan, dan meracik makanan baru di dapur eksperimen. Hati-hati: boros atau sering salah saji bisa <b>bangkrut</b>.</p>
+      <h3>Tambahan</h3>
+      <ul>
+        <li><b>Misi harian</b>: tiga tantangan tiap hari, hadiah uang.</li>
+        <li><b>Pelanggan tetap</b>: makin akrab, tip makin besar dan ceritanya terbuka.</li>
+        <li><b>Latte art</b>: tamu VIP minta kopi susu, ketuk saat garis di tengah.</li>
+        <li><b>Bos Besar</b>: kadang datang dengan mobil mewah, tonton video untuk bonus.</li>
+        <li>Zoom dengan tombol + / -, cubit dua jari, atau roda mouse.</li>
+      </ul>
+      <h3>Data</h3>
+      <p>Progres tersimpan otomatis. Buat <b>kode cadangan</b> di menu Data supaya bisa pindah HP atau aman dari hapus data browser.</p>
+      <button id="btn-tutup-panduan" class="besar">Kembali</button>
+    </div>
+  </section>
+
   <section id="data" class="panel gulir" hidden>
     <div class="kartu">
       <h2>Data permainan</h2>
@@ -188,11 +222,11 @@
     <button id="iklan-tutup" class="sekunder">Lewati</button>
   </section>
 
-  <script src="v20261130001000/config.js"></script>
-  <script src="v20261130001000/cerita.js"></script>
-  <script src="v20261130001000/rng.js"></script>
-  <script src="v20261130001000/iklan.js"></script>
-  <script src="v20261130001000/game.js"></script>
+  <script src="v20261210065024/config.js"></script>
+  <script src="v20261210065024/cerita.js"></script>
+  <script src="v20261210065024/rng.js"></script>
+  <script src="v20261210065024/iklan.js"></script>
+  <script src="v20261210065024/game.js"></script>
   <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

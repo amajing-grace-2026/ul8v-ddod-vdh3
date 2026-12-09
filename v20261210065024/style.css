@@ -173,3 +173,14 @@ canvas { touch-action: none; }
 #latte { background: rgba(29,34,51,.94); }
 #latte-kanvas { position: static; inset: auto; width: min(280px, 72vw); height: auto; aspect-ratio: 280 / 340; border-radius: 16px; touch-action: manipulation; }
 #btn-tuang { min-width: 200px; }
+
+/* footer brand + panduan */
+.brand { display: flex; flex-direction: column; align-items: center; gap: 4px; left: 12px; right: 12px; }
+.brand .logo-inline { height: 17px; width: auto; vertical-align: -3px; margin-left: 6px; }
+.brand .tautan { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 0; }
+.brand .tautan a { padding: 4px 2px; }
+.brand .tautan i { font-style: normal; padding: 4px 8px; opacity: .6; }
+.kartu.panduan h3 { font-size: 17px; color: #ffd27a; margin: 14px 0 4px; }
+.kartu.panduan p, .kartu.panduan li { font-size: 15px; line-height: 1.5; margin: 0 0 4px; }
+.kartu.panduan ol, .kartu.panduan ul { margin: 0 0 6px; padding-left: 22px; }
+.kartu.panduan > .besar { display: block; margin: 14px auto 0; }

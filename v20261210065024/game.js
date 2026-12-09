@@ -829,6 +829,16 @@
   $('btn-tutup-capaian').onclick = function () { g.layar = layarSebelumCapaian; tampil(); };
   labelCapaian();
 
+  // ---------- panduan ----------
+  var layarSebelumPanduan = 'judul';
+  function bukaPanduan(e) {
+    if (e) e.preventDefault();
+    if (g.layar === 'panduan') return;
+    layarSebelumPanduan = g.layar; g.layar = 'panduan'; $('panduan').scrollTop = 0; tampil();
+  }
+  document.querySelectorAll('.link-panduan').forEach(function (b) { b.onclick = bukaPanduan; });
+  $('btn-tutup-panduan').onclick = function () { g.layar = layarSebelumPanduan; tampil(); };
+
   // ---------- event musiman (tanggal sungguhan) ----------
   function cariEvent(d) {
     var q = /[?&]event=([a-z]+)/.exec(location.search);
@@ -2351,11 +2361,12 @@
     $('jeda').hidden = L !== 'jeda';
     $('malam').hidden = L !== 'malam';
     $('kalah').hidden = L !== 'kalah';
-    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2' || L === 'data' || L === 'pemilik' || L === 'capaian' || L === 'harian';
+    $('hud').hidden = L === 'judul' || L === 'kalah' || L === 'babak2' || L === 'data' || L === 'pemilik' || L === 'capaian' || L === 'harian' || L === 'panduan';
     $('babak2').hidden = L !== 'babak2';
     $('data').hidden = L !== 'data';
     $('pemilik').hidden = L !== 'pemilik';
     $('capaian').hidden = L !== 'capaian';
+    $('panduan').hidden = L !== 'panduan';
     $('harian').hidden = L !== 'harian';
     $('latte').hidden = L !== 'latte';
     if (L !== 'main') $('misi-panel').hidden = true;
