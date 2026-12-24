@@ -52,3 +52,10 @@ window.TIPS_KAFE = [
   'Barista yang teliti jarang salah racik. Barista ceroboh membuat tamu kesal dan stok terbuang.',
   'Dekorasi menarik lebih banyak tamu dan tip. Biayanya besar, jadi pastikan stok dan karyawan sudah beres.'
 ];
+
+// Celetukan pembeli biasa setelah dilayani, menurut lama menunggu.
+window.KOMENTAR = {
+  cepat: ['Wah, cepat banget!', 'Mantap, pas manisnya!', 'Suwun, Mas!', 'Besok mampir lagi', 'Ini baru kopi!', 'Harum sekali', 'Pas buat pagi ini'],
+  biasa: ['Makasih ya', 'Enak, seperti biasa', 'Lumayan, bikin melek', 'Hangatnya pas', 'Sip, terima kasih'],
+  lama: ['Lama juga ya...', 'Akhirnya jadi juga', 'Hampir telat kerja nih', 'Untung enak']
+};

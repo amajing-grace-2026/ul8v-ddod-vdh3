@@ -157,6 +157,7 @@ window.CONFIG = {
     makanan: [0, 0, 0, 10],                      // (kafe + dapur) sajikan N makanan
     bersihMin: 10                                // misi "hari sempurna": minimal N pesanan, tanpa tamu pergi & salah saji
   },
+  efek: { koinMs: 620, konfeti: 36, komentarPeluang: 0.4, panduPesanan: 3 }, // animasi layar, celetukan pembeli, panduan hari 1
   capaianHadiah: 10000,       // uang sekali saat pencapaian terbuka (bila sedang bermain) [0, 100000]
 
   // ===== KOMBO SAJI CEPAT =====

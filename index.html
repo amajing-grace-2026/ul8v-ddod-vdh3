@@ -8,7 +8,7 @@
   <title>Warung Kopi Naik Kelas</title>
   <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon-192.png">
-  <link rel="stylesheet" href="v20261210065024/style.css">
+  <link rel="stylesheet" href="v20261224095027/style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
@@ -40,6 +40,7 @@
 
   <div id="panel-racik" hidden>
     <div id="tab-racik" hidden><button id="rt-minum" class="aktif">Minuman</button><button id="rt-makan">Makanan</button></div>
+    <div id="pandu" hidden></div>
     <div class="gelas-baris">
       <div id="gelas">Gelas kosong</div>
       <button id="btn-buang" class="sekunder">Buang</button>
@@ -47,6 +48,9 @@
     </div>
     <div id="bahan"></div>
   </div>
+
+  <div id="kartu-hari" hidden><b id="kh-hari">Hari 1</b><span id="kh-nama"></span><small id="kh-ket"></small></div>
+  <div id="tirai" aria-hidden="true" hidden><span>TUTUP</span></div>
 
   <section id="judul" class="panel">
     <h1 id="nama-game">Warung Kopi<br><span>Naik Kelas</span></h1>
@@ -60,7 +64,7 @@
     <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
     <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
     <footer class="brand">
-      <span class="dibuat">Dibuat oleh <img class="logo-inline" src="v20261210065024/logo-amajing.svg" alt="Amajing Labs"></span>
+      <span class="dibuat">Dibuat oleh <img class="logo-inline" src="v20261224095027/logo-amajing.svg" alt="Amajing Labs"></span>
       <span class="tautan">
         <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a><i>&middot;</i>
         <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a><i>&middot;</i>
@@ -74,6 +78,7 @@
     <button id="btn-lanjut" class="besar">Lanjut</button>
     <button class="btn-musik sekunder">Musik: Santai</button>
     <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
+    <div class="sebaris"><button id="btn-animasi" class="sekunder">Animasi: lengkap</button><button id="btn-getar" class="sekunder">Getar HP: nyala</button></div>
     <button class="link-panduan sekunder">Panduan bermain</button>
     <button class="btn-data sekunder">Data &amp; cadangan</button>
     <button class="btn-capaian sekunder">Pencapaian 0/21</button>
@@ -168,6 +173,7 @@
         <li><b>Pelanggan tetap</b>: makin akrab, tip makin besar dan ceritanya terbuka.</li>
         <li><b>Latte art</b>: tamu VIP minta kopi susu, ketuk saat garis di tengah.</li>
         <li><b>Bos Besar</b>: kadang datang dengan mobil mewah, tonton video untuk bonus.</li>
+        <li>HP terasa berat? Buka Jeda, ubah <b>Animasi</b> menjadi hemat.</li>
         <li>Zoom dengan tombol + / -, cubit dua jari, atau roda mouse.</li>
       </ul>
       <h3>Data</h3>
@@ -222,13 +228,13 @@
     <button id="iklan-tutup" class="sekunder">Lewati</button>
   </section>
 
-  <script src="v20261210065024/config.js"></script>
-  <script src="v20261210065024/cerita.js"></script>
-  <script src="v20261210065024/rng.js"></script>
-  <script src="v20261210065024/iklan.js"></script>
-  <script src="v20261210065024/game.js"></script>
-  <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
+  <script src="v20261224095027/config.js"></script>
+  <script src="v20261224095027/cerita.js"></script>
+  <script src="v20261224095027/rng.js"></script>
+  <script src="v20261224095027/iklan.js"></script>
+  <script src="v20261224095027/game.js"></script>
 <!-- Amajing Portal: catat waktu main, rekor, koin. Hanya aktif di situs yang punya folder portal. -->
 <script>window.AMJ_GAME='warungkopi';if(location.protocol.indexOf('http')===0&&location.pathname.split('/').length>2)(function(d){var s=d.createElement('script');s.async=true;s.src='../5bip-xdq3-ghj1/sdk.js?h='+Math.floor(Date.now()/864e5);d.head.appendChild(s)})(document)</script>
+  <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
