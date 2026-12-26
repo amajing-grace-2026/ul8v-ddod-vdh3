@@ -44,7 +44,7 @@ window.CONFIG = {
   bonusModal: [25000, 50000, 100000], // pilihan acak tambahan modal (bukan untuk ?tune)
 
   // --- kamera ---
-  zoomMin: 0.8,              // [0.5, 1]
+  zoomMin: 0.7,              // [0.5, 1]
   zoomMaks: 2.5,             // [1, 4]
 
   // --- tahap usaha (bukan untuk ?tune: daftar) ---
@@ -157,6 +157,14 @@ window.CONFIG = {
     makanan: [0, 0, 0, 10],                      // (kafe + dapur) sajikan N makanan
     bersihMin: 10                                // misi "hari sempurna": minimal N pesanan, tanpa tamu pergi & salah saji
   },
+  efek: { koinMs: 620, konfeti: 36, komentarPeluang: 0.4, panduPesanan: 3 }, // animasi layar, celetukan pembeli, panduan hari 1
+  // ===== SKOR & PAPAN (bukan untuk ?tune) =====
+  skor: { saji: 10, barista: 4, cepat: 5, kombo: 12, latte: 25, misi: 40, pergi: 15, salah: 10,   // poin per kejadian dalam satu hari
+    tahapKali: [1, 1.1, 1.2, 1.3], repDasar: 0.8, ng: 0.05,       // pengali: tahap usaha, reputasi (0.8 di rep 0, 1.0 di rep 50, 1.2 di rep 100), New Game+
+    terbaik: { minggu: 10, bulan: 30, tahun: 100 },              // papan = jumlah N hari terbaik dalam periode itu
+    target: [{ nama: 'Perunggu', skor: 2500, koin: 10 }, { nama: 'Perak', skor: 8000, koin: 20 }, { nama: 'Emas', skor: 18000, koin: 40 }] }, // target mingguan -> koin Amajing
+  papanUrl: '',               // alamat Apps Script papan skor online; kosong = papan hanya di perangkat ini (papan-server/PANDUAN.md)
+  hadiahElus: 1000,           // uang dari mengelus hewan, sekali tiap hari permainan, dikali (1 + tahap) [0, 10000]
   capaianHadiah: 10000,       // uang sekali saat pencapaian terbuka (bila sedang bermain) [0, 100000]
 
   // ===== KOMBO SAJI CEPAT =====

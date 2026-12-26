@@ -8,10 +8,11 @@
   <title>Warung Kopi Naik Kelas</title>
   <link rel="icon" href="ikon-192.png">
   <link rel="apple-touch-icon" href="ikon-192.png">
-  <link rel="stylesheet" href="v20261224095027/style.css">
+  <link rel="stylesheet" href="v20261226141737/style.css">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
+  <canvas id="dunia" hidden></canvas>
   <canvas id="layar"></canvas>
 
   <div id="hud" hidden>
@@ -34,6 +35,7 @@
   <div id="toast" hidden></div>
   <div id="misi-panel" hidden></div>
   <div id="zoom" hidden>
+    <button id="btn-sudut" aria-label="Ganti sudut pandang">Sudut</button>
     <button id="btn-zoom-in" aria-label="Perbesar">+</button>
     <button id="btn-zoom-out" aria-label="Perkecil">-</button>
   </div>
@@ -53,42 +55,93 @@
   <div id="tirai" aria-hidden="true" hidden><span>TUTUP</span></div>
 
   <section id="judul" class="panel">
-    <h1 id="nama-game">Warung Kopi<br><span>Naik Kelas</span></h1>
-    <p class="sub">Dari gerobak pinggir jalan menjadi kafe dalam 30 hari.</p>
-    <p id="event-banner" class="kecil" hidden></p>
-    <button id="btn-lanjut-simpan" class="besar" hidden>Lanjut</button>
-    <button id="btn-main" class="besar">Mulai baru</button>
-    <button class="btn-musik sekunder">Musik: Santai</button>
-    <button class="btn-data sekunder">Data &amp; cadangan</button>
-    <button class="btn-capaian sekunder">Pencapaian 0/21</button>
-    <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
-    <p class="kecil">HP: ketuk bahan lalu Sajikan &middot; Laptop: angka 1-7, Spasi, Backspace</p>
-    <footer class="brand">
-      <span class="dibuat">Dibuat oleh <img class="logo-inline" src="v20261224095027/logo-amajing.svg" alt="Amajing Labs"></span>
-      <span class="tautan">
-        <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a><i>&middot;</i>
-        <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a><i>&middot;</i>
-        <a class="link-panduan" href="#panduan">Panduan</a>
-      </span>
-    </footer>
+    <div id="judul-atas">
+      <h1 id="nama-game"><i>Warung</i> <i>Kopi</i><br><span>Naik Kelas</span></h1>
+      <p class="sub">Teruskan gerobak Bapak. Jadikan kafe kebanggaan kampung.</p>
+      <p id="event-banner" class="kecil" hidden></p>
+    </div>
+    <div id="judul-bawah">
+      <button id="btn-lanjut-simpan" class="besar" hidden>Lanjut</button>
+      <button id="btn-main" class="besar">Mulai baru</button>
+      <div class="menu-kecil">
+        <button class="btn-gaya sekunder">Gaya warung</button>
+        <button class="btn-papan sekunder">Papan skor</button>
+        <button class="btn-capaian sekunder">Pencapaian 0/21</button>
+        <button id="btn-cerita" class="sekunder">Cerita awal</button>
+        <button class="btn-data sekunder">Data &amp; cadangan</button>
+        <button id="btn-setelan" class="sekunder">Setelan</button>
+      </div>
+      <footer class="brand">
+        <span class="dibuat">Dibuat oleh <img class="logo-inline" src="v20261226141737/logo-amajing.svg" alt="Amajing Labs"></span>
+        <span class="tautan">
+          <a id="link-masukan" href="https://forms.gle/fZAtNMCwKqhQhgpKA" target="_blank" rel="noopener">Kirim masukan</a><i>&middot;</i>
+          <a id="link-saweria" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Traktir kopi</a><i>&middot;</i>
+          <a class="link-panduan" href="#panduan">Panduan</a>
+        </span>
+      </footer>
+    </div>
   </section>
 
-  <section id="jeda" class="panel" hidden>
-    <h2>Jeda</h2>
-    <button id="btn-lanjut" class="besar">Lanjut</button>
-    <button class="btn-musik sekunder">Musik: Santai</button>
-    <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
-    <div class="sebaris"><button id="btn-animasi" class="sekunder">Animasi: lengkap</button><button id="btn-getar" class="sekunder">Getar HP: nyala</button></div>
-    <button class="link-panduan sekunder">Panduan bermain</button>
-    <button class="btn-data sekunder">Data &amp; cadangan</button>
-    <button class="btn-capaian sekunder">Pencapaian 0/21</button>
-    <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
-    <p class="kecil">Zoom: tombol + / - , cubit dua jari, atau roda mouse. Geser layar untuk melihat sekitar.</p>
+  <section id="film" hidden>
+    <div class="pita atas"></div>
+    <button id="btn-lewati">Lewati</button>
+    <div class="pita bawah"><p id="film-teks" role="status"></p><i class="film-jalur"><b id="film-bar"></b></i></div>
+  </section>
+
+  <section id="gaya" hidden>
+    <div class="gaya-kepala"><b>Gaya warung</b><span id="gaya-koin"></span><button id="btn-tutup-gaya">Selesai</button></div>
+    <label class="gaya-nama">Nama warung <input id="gaya-nama" maxlength="20" autocomplete="off"></label>
+    <div id="gaya-tab"></div>
+    <div id="gaya-daftar"></div>
+    <p id="gaya-info" class="kecil"></p>
+  </section>
+
+  <section id="papan" class="panel gulir" hidden>
+    <div class="kartu">
+      <h2>Papan skor</h2>
+      <div id="papan-tab" class="tab"></div>
+      <div id="papan-isi"></div>
+      <label id="papan-pemain" class="gaya-nama" hidden>Nama di papan online <input id="nama-pemain" maxlength="16" autocomplete="off"></label>
+      <button id="btn-tutup-papan" class="besar tengah">Kembali</button>
+    </div>
+  </section>
+
+  <section id="foto" class="panel" hidden>
+    <canvas id="foto-kanvas" width="1080" height="1080"></canvas>
+    <div class="sebaris"><button id="btn-bagi-foto" class="besar">Bagikan</button><button id="btn-unduh-foto" class="sekunder">Unduh</button><button id="btn-tutup-foto" class="sekunder">Kembali</button></div>
+  </section>
+
+  <section id="jeda" class="panel gulir" hidden>
+    <div class="kartu jeda-kartu">
+      <h2 id="jeda-judul">Jeda</h2>
+      <button id="btn-lanjut" class="besar">Lanjut</button>
+      <div id="jeda-main" class="menu-kecil">
+        <button class="btn-gaya sekunder">Gaya warung</button>
+        <button class="btn-foto sekunder">Foto warung</button>
+        <button class="btn-papan sekunder">Papan skor</button>
+        <button class="btn-capaian sekunder">Pencapaian 0/21</button>
+        <button class="btn-data sekunder">Data &amp; cadangan</button>
+        <button id="btn-keluar" class="sekunder">Ke menu utama</button>
+      </div>
+      <h3>Suara</h3>
+      <button class="btn-musik sekunder">Musik: Santai</button>
+      <div class="atur-suara"><label>Musik <input type="range" class="vol-musik" min="0" max="100" step="5"><span>70%</span></label><label>Efek <input type="range" class="vol-efek" min="0" max="100" step="5"><span>80%</span></label></div>
+      <h3>Tampilan dan bantuan</h3>
+      <div class="menu-kecil">
+        <button id="btn-tampilan" class="sekunder">Tampilan: 3D</button>
+        <button id="btn-animasi" class="sekunder">Animasi: lengkap</button>
+        <button id="btn-petunjuk" class="sekunder">Petunjuk resep: selalu tampil</button>
+        <button id="btn-getar" class="sekunder">Getar HP: nyala</button>
+        <button class="link-panduan sekunder">Panduan bermain</button>
+      </div>
+      <p class="kecil">Geser untuk memutar kamera, cubit atau roda mouse untuk zoom, tombol Sudut untuk melihat dari depan, samping, belakang, dan atas. Laptop: Q dan E memutar, C ganti sudut.</p>
+    </div>
   </section>
 
   <section id="malam" class="panel gulir" hidden>
     <div class="kartu">
       <h2 id="malam-judul">Tutup Hari 1</h2>
+      <div id="skor-malam"></div>
       <table id="laporan"></table>
       <div id="surat" class="surat"></div>
       <div class="tab">
@@ -120,6 +173,7 @@
     <div class="kartu">
       <h2>Pilih pemilik warung</h2>
       <p class="kecil">Setiap pemilik punya satu kelebihan yang berlaku sampai tamat.</p>
+      <p id="peringatan-baru" class="target-baru" hidden></p>
       <div id="opsi-main"></div>
       <div id="daftar-pemilik"></div>
       <button id="btn-batal-pemilik" class="sekunder">Kembali</button>
@@ -173,8 +227,12 @@
         <li><b>Pelanggan tetap</b>: makin akrab, tip makin besar dan ceritanya terbuka.</li>
         <li><b>Latte art</b>: tamu VIP minta kopi susu, ketuk saat garis di tengah.</li>
         <li><b>Bos Besar</b>: kadang datang dengan mobil mewah, tonton video untuk bonus.</li>
-        <li>HP terasa berat? Buka Jeda, ubah <b>Animasi</b> menjadi hemat.</li>
-        <li>Zoom dengan tombol + / -, cubit dua jari, atau roda mouse.</li>
+        <li>HP terasa berat? Buka Jeda, ubah <b>Animasi</b> menjadi hemat atau <b>Tampilan</b> menjadi klasik 2D.</li>
+        <li><b>Kamera 3D</b>: geser untuk memutar, cubit atau roda mouse untuk zoom, tombol Sudut untuk pindah pandangan.</li>
+        <li><b>Gaya warung</b>: ganti karakter, topi, gerobak, tenda, gelas, papan nama, hewan, dan lainnya. Sebagian gratis, sebagian memakai koin Amajing. Hanya tampilan, tidak menambah untung.</li>
+        <li><b>Papan skor</b>: hari terbaikmu dijumlahkan per minggu, bulan, dan tahun. Target mingguan memberi koin.</li>
+        <li><b>Hewan warung</b>: ketuk untuk mengelusnya, sekali sehari dia memberi uang kecil.</li>
+        <li><b>Foto warung</b>: ada di menu Jeda, siap dibagikan ke teman.</li>
       </ul>
       <h3>Data</h3>
       <p>Progres tersimpan otomatis. Buat <b>kode cadangan</b> di menu Data supaya bisa pindah HP atau aman dari hapus data browser.</p>
@@ -228,11 +286,14 @@
     <button id="iklan-tutup" class="sekunder">Lewati</button>
   </section>
 
-  <script src="v20261224095027/config.js"></script>
-  <script src="v20261224095027/cerita.js"></script>
-  <script src="v20261224095027/rng.js"></script>
-  <script src="v20261224095027/iklan.js"></script>
-  <script src="v20261224095027/game.js"></script>
+  <script src="v20261226141737/config.js"></script>
+  <script src="v20261226141737/cerita.js"></script>
+  <script src="v20261226141737/gaya.js"></script>
+  <script src="v20261226141737/rng.js"></script>
+  <script src="v20261226141737/iklan.js"></script>
+  <script src="v20261226141737/dunia3d.js"></script>
+  <script src="v20261226141737/fitur.js"></script>
+  <script src="v20261226141737/game.js"></script>
 <!-- Amajing Portal: catat waktu main, rekor, koin. Hanya aktif di situs yang punya folder portal. -->
 <script>window.AMJ_GAME='warungkopi';if(location.protocol.indexOf('http')===0&&location.pathname.split('/').length>2)(function(d){var s=d.createElement('script');s.async=true;s.src='../5bip-xdq3-ghj1/sdk.js?h='+Math.floor(Date.now()/864e5);d.head.appendChild(s)})(document)</script>
   <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js');</script>
