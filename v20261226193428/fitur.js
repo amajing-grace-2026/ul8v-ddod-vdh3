@@ -51,11 +51,42 @@ window.FITUR = function (A) {
       m.gelas = g.gelas.map(function (b) { return A.BAHAN[b].warna; }); m.target = A.target();
       if (g.bos) { m.bos = g.bos; g.bos.rupa = A.RUPA_BOS; }
     }
+    m.antar = L0 && !m.malam ? { x: L0.x, z: L0.z, jalan: L0.serah > 0 ? 0 : L0.jalan, bawa: L0.bawa, serah: L0.serah > 0 } : null;
     m.aksi = g.aksiT > 0; m.barAksi = g.baristaAksi > 0;
     if (t === 3) { var s = p.staf; if (s.barista) m.barista = { rupa: A.rupaDari(s.barista.rupa), baju: '#2b2b2b', celemek: '#3b2a20' }; if (s.kasir) m.kasir = A.rupaDari(s.kasir.rupa); if (s.pelayan && g.pelayan) m.pelayan = { rupa: A.rupaDari(s.pelayan.rupa), vx: g.pelayan.vx, vy: g.pelayan.vy, jalan: g.pelayanTugas >= 0 && g.pelayan.jalan, kerja: g.pelayanTugas >= 0 && g.pelayanTunggu > 0 && !g.pelayan.jalan }; }
     else if (punya.barista) m.barista = { rupa: RUPA_BARISTA, baju: punya.mahir ? '#2b2b2b' : '#45818e', celemek: '#3b2a20' };
     return m;
   }
+  // ---------- penjual mengantar pesanan: lari ke depan, serahkan, lari kembali ----------
+  // Semua posisi dalam meter dunia 3D. Hitungan uang tidak menunggu animasi ini.
+  var L0 = null; // { x, z, jalan, tugas: [{o, x, z}], rute, serah, bawa }
+  F.antarUlang = function () { L0 = null; };
+  function jarakRute(x, z, r) { var d = 0; r.forEach(function (q) { d += Math.hypot(q[0] - x, q[1] - z); x = q[0]; z = q[1]; }); return d; }
+  F.antar = function (o) {
+    if (!F.d3 || !o || g.layar !== 'main') return;
+    var R = D3.rumahPenjual(g.p.tahap); if (!L0) L0 = { x: R.x, z: R.z, jalan: 0, tugas: [], rute: null, serah: 0, bawa: false };
+    var a = D3.ruteAntar(g.p.tahap, L0.x, L0.z, o.vx * 1.6), akhir = L0.tugas[L0.tugas.length - 1], u = a[a.length - 1];
+    var t = akhir ? akhir.o.tahan + Math.hypot(u[0] - akhir.x, u[1] - akhir.z) / C.antarLaju + C.antarSerahDetik : jarakRute(L0.x, L0.z, a) / C.antarLaju + C.antarSerahDetik;
+    o.tahan = Math.min(C.antarTahanMaks, t); L0.tugas.push({ o: o, x: u[0], z: u[1] });
+    if (L0.tugas.length === 1) { L0.rute = a; L0.serah = 0; }
+  };
+  F.antarTik = function (dt) {
+    if (!L0) return; if (!F.d3) { L0.tugas.forEach(function (t) { t.o.tahan = 0; }); L0 = null; return; }
+    var t = L0.tugas[0], sisa = (t ? C.antarLaju : C.antarPulangLaju) * dt;
+    if (L0.serah > 0) { // berdiri di depan tamu, gelas berpindah tangan
+      L0.serah -= dt; L0.jalan = 0; if (L0.serah > 0) return;
+      t.o.tahan = 0; L0.bawa = false; L0.tugas.shift(); L0.rute = null; t = L0.tugas[0];
+    }
+    if (!L0.rute) L0.rute = t ? D3.ruteAntar(g.p.tahap, L0.x, L0.z, t.o.vx * 1.6) : D3.rutePulang(g.p.tahap, L0.x, L0.z);
+    L0.bawa = !!t;
+    while (sisa > 0 && L0.rute.length) {
+      var q = L0.rute[0], dx = q[0] - L0.x, dz = q[1] - L0.z, d = Math.hypot(dx, dz), s = Math.min(d, sisa); sisa -= s; L0.jalan += s * 3.4;
+      if (s >= d - 1e-6) { L0.x = q[0]; L0.z = q[1]; L0.rute.shift(); } else { L0.x += dx / d * s; L0.z += dz / d * s; }
+    }
+    if (L0.rute.length) return;
+    if (!t) { L0 = null; return; }
+    L0.serah = C.antarSerahDetik; if (t.o.tahan > 0) t.o.tahan = C.antarSerahDetik + 0.05; if (g.p.tahap > 0) { L0.bawa = false; D3.operGelas(L0.x, L0.z, t.o.vx * 1.6, t.o.vy * 1.6, C.antarSerahDetik); }
+  };
   F.gambar3D = function (dt, mentah) {
     D3.gambar(model(), dt, mentah);
     if (!g.p || g.layar !== 'main') return;

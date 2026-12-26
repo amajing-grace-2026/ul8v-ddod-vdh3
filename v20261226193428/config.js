@@ -40,6 +40,23 @@ window.CONFIG = {
   boosterDetik: 60,          // lama booster pendapatan (detik waktu game) [10, 180]
   peluangBooster: 0.6,       // peluang tawaran booster (sisanya tawaran modal) [0, 1]
   iklanContohDetik: 15,      // panjang video contoh selama belum ada jaringan iklan [3, 30]
+
+  // --- musik latar (game/musik/*.mp3) ---
+  musikKeras: 0.25,          // penguatan berkas lagu terhadap efek suara [0.1, 1]
+  musikPudarDetik: 1.2,      // lama lagu masuk/keluar saat berganti [0, 5]
+
+  // --- iklan selingan sebelum hari baru dibuka (promosi Amajing Portal) ---
+  selinganMulaiHari: 3,      // pertama kali tayang sebelum hari ke- [2, 30]
+  selinganTiapHari: 3,       // lalu tiap sekian hari; 0 = tidak pernah [0, 10]
+  selinganMinDetik: 15,      // setelah ini tombol lanjut bisa ditekan [5, 30]
+  selinganMaksDetik: 30,     // setelah ini lanjut sendiri [15, 60]
+  bannerDetik: 5,            // lama tiap banner [3, 15]
+
+  // --- penjual mengantar pesanan (tampilan 3D) ---
+  antarLaju: 9,              // meter per detik saat lari mengantar [4, 16]
+  antarPulangLaju: 6.5,      // meter per detik saat kembali [3, 16]
+  antarSerahDetik: 0.38,     // lama menyerahkan gelas [0.1, 1.5]
+  antarTahanMaks: 2.2,       // tamu paling lama menunggu gelasnya sampai [0.5, 4]
   boosterKali: [1.5, 2, 3],           // pilihan acak pengali pendapatan (bukan untuk ?tune)
   bonusModal: [25000, 50000, 100000], // pilihan acak tambahan modal (bukan untuk ?tune)
 

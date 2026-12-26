@@ -89,9 +89,18 @@ canvas { touch-action: none; }
 .kartu.bos { text-align: center; border: 3px solid #f1c232; }
 .kartu.bos .sub { margin: 10px 0 14px; }
 .kartu.bos button { display: block; margin: 8px auto; }
-#iklan { background: #11131c; }
-#iklan h2 { font-size: 30px; }
-.iklan-progres { width: min(320px, 80vw); height: 8px; background: #333a52; border-radius: 4px; overflow: hidden; }
+#iklan { background: #11131c; gap: 12px; z-index: 60; }
+.tiga-d #iklan { background: #11131c; }
+#iklan-banner { display: block; width: min(94vw, 760px, 82vh); }
+#iklan-banner img { display: block; width: 100%; height: auto; aspect-ratio: 900 / 471; object-fit: cover; border-radius: 16px; background: #232a44; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+#iklan-banner.masuk { animation: banner-masuk .45s ease-out; }
+@keyframes banner-masuk { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+body.hemat #iklan-banner.masuk { animation: none; }
+#iklan-ajak { display: inline-block; padding: 12px 22px; border-radius: 12px; background: #f1c232; color: #2b1a10; font-size: 18px; font-weight: 800; text-decoration: none; }
+#iklan #iklan-tutup:disabled { background: #333a52; color: #c9cede; box-shadow: none; opacity: 1; cursor: default; }
+@media (min-height: 700px) { #iklan-banner { width: min(94vw, 760px); } }
+@media (max-height: 430px) { #iklan { gap: 6px; padding-top: 6px; padding-bottom: 6px; } #iklan > * { margin-top: 0; margin-bottom: 0; } #iklan-banner { width: min(94vw, 74vh); } #iklan-ajak { padding: 8px 18px; font-size: 16px; } #iklan-tutup { padding: 8px 18px; } }
+.iklan-progres { flex: 0 0 auto; width: min(320px, 80vw); height: 8px; background: #333a52; border-radius: 4px; overflow: hidden; }
 .iklan-progres i { display: block; height: 100%; width: 0; background: #f29e4c; transition: width .9s linear; }
 
 /* babak 2: kafe */

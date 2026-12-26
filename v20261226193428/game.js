@@ -72,7 +72,7 @@
   }
   // musik dibuat dari nada-nada lembut, jadi butuh penguatan lebih besar daripada efek
   function aturVolume() {
-    if (S.ok) { S.mus.gain.value = volMusik * 1.8; S.sfx.gain.value = volEfek * 0.9; }
+    if (S.ok) { S.mus.gain.value = volMusik * 1.8; S.sfx.gain.value = volEfek * 0.9; volElemen(); }
     document.querySelectorAll('.vol-musik').forEach(function (r) { r.value = Math.round(volMusik * 100); r.nextElementSibling.textContent = Math.round(volMusik * 100) + '%'; });
     document.querySelectorAll('.vol-efek').forEach(function (r) { r.value = Math.round(volEfek * 100); r.nextElementSibling.textContent = Math.round(volEfek * 100) + '%'; });
   }
@@ -83,11 +83,13 @@
   });
   function suaraMute(v) {
     mute = v; $('btn-suara').classList.toggle('mati', v);
-    if (S.ok) S.m.gain.value = v ? 0 : 1;
+    if (S.ok) { S.m.gain.value = v ? 0 : 1; volElemen(); }
     simpanSetelan();
   }
 
-  // ---------- musik latar: disusun kode sendiri (WebAudio), tanpa file lagu ----------
+  // ---------- musik latar: berkas di musik/ (Amajing Musik), diulang tanpa jeda ----------
+  // Lagu susunan kode (LAGU_DEF) tetap ada sebagai cadangan bila berkas gagal dimuat.
+  var AKAR_MUSIK = ((document.currentScript && document.currentScript.src) || '').replace(/[^\/]*$/, '') + 'musik/';
   var LAGU = [['santai', 'Santai'], ['ceria', 'Pagi Ceria'], ['gamelan', 'Sore Gamelan'], ['jazz', 'Kafe Jazz'], ['mati', 'Tanpa musik']];
   var laguId = setelan.musik || 'santai';
   var M = { langkah: 0, waktu: 0, timer: null };
@@ -142,8 +144,35 @@
         var r = acak((bar % 8) * 16 + s + 1300); if (s % 2 === 0 && r < 0.2) bel(ak[Math.floor(r * 25) % ak.length] + 24, t, 0.04, 0.9);
       } }
   };
+  var B = { id: null, status: 'kosong', src: null, gn: null, el: null, minta: 0 }; // lagu berkas yang sedang dipakai
+  function berkasStop() {
+    B.minta++;
+    if (B.src) { var t = S.a.currentTime, s = B.src, n = B.gn; n.gain.cancelScheduledValues(t); n.gain.setTargetAtTime(0, t, C.musikPudarDetik / 4 + 0.01); s.stop(t + C.musikPudarDetik + 0.1); s.onended = function () { n.disconnect(); }; }
+    if (B.el) { B.el.pause(); B.el = null; }
+    B.src = B.gn = null; B.id = null; B.status = 'kosong';
+  }
+  function berkasElemen(id) { // game dibuka dari berkas (klik dua kali): browser melarang fetch, pakai elemen audio
+    var e = new Audio(AKAR_MUSIK + id + '.mp3'), no = B.minta; e.loop = true; B.el = e; B.status = 'elemen'; volElemen();
+    e.onerror = function () { if (no === B.minta) { B.el = null; B.status = 'gagal'; } };
+    var p = e.play(); if (p && p.catch) p.catch(function () { if (no === B.minta && B.el && B.el.error) { B.el = null; B.status = 'gagal'; } });
+  }
+  function volElemen() { if (B.el) { B.el.volume = Math.min(1, volMusik * 1.8 * C.musikKeras); B.el.muted = mute; } }
+  function berkasMulai() {
+    if (!S.ok || B.id === laguId) return;
+    berkasStop(); if (laguId === 'mati') return;
+    var id = B.id = laguId, no = B.minta; B.status = 'memuat';
+    if (location.protocol === 'file:') return berkasElemen(id);
+    fetch(AKAR_MUSIK + id + '.mp3').then(function (r) { if (!r.ok) throw new Error('musik ' + r.status); return r.arrayBuffer(); })
+      .then(function (d) { return new Promise(function (ok, gagal) { S.a.decodeAudioData(d, ok, gagal); }); })
+      .then(function (buf) {
+        if (no !== B.minta) return; // sudah berganti lagu
+        var s = S.a.createBufferSource(), n = S.a.createGain(), t = S.a.currentTime;
+        s.buffer = buf; s.loop = true; n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(C.musikKeras, t + C.musikPudarDetik + 0.01);
+        s.connect(n); n.connect(S.mus); s.start(); B.src = s; B.gn = n; B.status = 'main';
+      }).catch(function () { if (no === B.minta) B.status = 'gagal'; });
+  }
   function musikJadwal() {
-    if (!S.ok || laguId === 'mati' || S.a.state !== 'running') return;
+    if (!S.ok || B.status !== 'gagal' || laguId === 'mati' || S.a.state !== 'running') return;
     var L = LAGU_DEF[laguId], d = 60 / L.bpm / 4;
     if (M.waktu < S.a.currentTime) M.waktu = S.a.currentTime + 0.05;
     while (M.waktu < S.a.currentTime + 0.3) {
@@ -152,7 +181,7 @@
       M.waktu += d; M.langkah++;
     }
   }
-  function musikMulai() { if (!S.ok) return; M.langkah = 0; M.waktu = S.a.currentTime + 0.1; if (!M.timer) M.timer = setInterval(musikJadwal, 90); }
+  function musikMulai() { if (!S.ok) return; M.langkah = 0; M.waktu = S.a.currentTime + 0.1; if (!M.timer) M.timer = setInterval(musikJadwal, 90); berkasMulai(); }
   function labelMusik() {
     var nama = LAGU.filter(function (l) { return l[0] === laguId; })[0][1];
     document.querySelectorAll('.btn-musik').forEach(function (b) { b.textContent = 'Musik: ' + nama; });
@@ -162,7 +191,7 @@
     var i = 0; while (LAGU[i][0] !== laguId) i++;
     laguId = LAGU[(i + 1) % LAGU.length][0];
     labelMusik(); simpanSetelan();
-    if (S.ok) { if (S.a.state === 'suspended') S.a.resume(); M.langkah = 0; M.waktu = S.a.currentTime + 0.05; }
+    if (S.ok) { if (S.a.state === 'suspended') S.a.resume(); M.langkah = 0; M.waktu = S.a.currentTime + 0.05; berkasMulai(); }
   }
   document.querySelectorAll('.btn-musik').forEach(function (b) { b.onclick = gantiLagu; });
   labelMusik(); aturVolume();
@@ -297,7 +326,7 @@
 
   function mulaiHari() {
     suaraInit(); if (S.ok && S.a.state === 'suspended') S.a.resume();
-    g.layar = 'main'; g.waktu = 0; g.antre = []; g.gelas = []; g.teks = []; g.keluar = [];
+    F.antarUlang(); g.layar = 'main'; g.waktu = 0; g.antre = []; g.gelas = []; g.teks = []; g.keluar = [];
     g.kejadian = pilihKejadian(); g.rombonganSudah = false; g.bos = null; g.boost = null;
     g.bosJadwal = g.p.hari >= C.bosMulaiHari && acak(g.p.hari * 13 + 2) < C.bosPeluang ? C.hariDetik * (0.15 + acak(g.p.hari * 13 + 1) * 0.5) : -1;
     g.hitungDatang = 1.5; g.baristaHitung = 0;
@@ -458,6 +487,7 @@
     var idx = g.antre.indexOf(p); g.antre.splice(idx, 1);
     teksMelayang('+' + rupiah(dapat) + (kali > 1 ? ' (x' + kali + ')' : tip ? ' (tip)' : ''), p.vx, p.vy, kali > 1 ? '#ffd27a' : '#b9e6a0');
     bunyi.denting(); bunyi.kasir(); pulang(p, 'puas');
+    if (!olehBarista) F.antar(g.keluar[g.keluar.length - 1]);
     if (p.tetap) akrabTetap(p, true);
     if (!olehBarista) umumkanKombo(p);
     koinTerbang(p, tip ? 4 : 2); komentar(p);
@@ -494,9 +524,13 @@
     g.vt += dt;
     if (g.aksiT > 0) g.aksiT -= dt;
     if (g.baristaAksi > 0) g.baristaAksi -= dt;
-    g.antre.forEach(function (p, i) { gerak(p, 1.2 + i, 2.55, dt, 2.6); });
+    // tamu yang sudah dilayani menunggu gelasnya diantar; barisan baru maju sesudah itu
+    var ditahan = g.keluar.some(function (o) { return o.tahan > 0; });
+    F.antarTik(dt);
+    g.antre.forEach(function (p, i) { if (ditahan && p.vy <= 2.56) { p.jalan = 0; return; } gerak(p, 1.2 + i, 2.55, dt, 2.6); });
     for (var k = g.keluar.length - 1; k >= 0; k--) {
       var o = g.keluar[k];
+      if (o.tahan > 0) { o.tahan -= dt; o.jalan = 0; continue; }
       if (!o.rute.length) {
         if (o.duduk > 0) { o.duduk -= dt; if (o.duduk <= 0) { if (diKafe() && g.layar === 'main' && g.meja[o.kursi >> 1]) g.meja[o.kursi >> 1].kotor = true; o.kursi = -1; o.puas = false; o.rute = [[o.vx, 5.35], [24, 5.35]]; } }
         else g.keluar.splice(k, 1);
@@ -1485,11 +1519,17 @@
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && g.layar === 'main') jedaToggle();
-    if (S.ok) { if (document.hidden) S.a.suspend(); else S.a.resume(); }
+    if (S.ok) { if (document.hidden) S.a.suspend(); else S.a.resume(); if (B.el) { if (document.hidden) B.el.pause(); else B.el.play().catch(function () { /* abaikan */ }); } }
   });
+  function bukaHari() { // tombol "Buka Hari": kadang didahului iklan selingan
+    if (g.layar !== 'malam') return;
+    if (!window.IKLAN.giliran(g.p.hari)) return mulaiHari();
+    g.layar = 'iklan'; tampil();
+    window.IKLAN.selingan(mulaiHari);
+  }
   function aksiUtama() {
     if (g.layar === 'judul') { if (simpanan) lanjutSimpanan(); else bukaPilihPemilik(); }
-    else if (g.layar === 'malam') mulaiHari();
+    else if (g.layar === 'malam') bukaHari();
     else if (g.layar === 'jeda') jedaToggle();
     else if (g.layar === 'kalah') { g.layar = 'judul'; tampil(); }
   }
@@ -1505,7 +1545,7 @@
   function labelKeluar() { g.yakinKeluar = false; $('btn-keluar').textContent = 'Ke menu utama'; }
   function labelTampilan() { $('btn-tampilan').textContent = 'Tampilan: ' + (F.d3 ? '3D' : tampilan === '3d' ? 'klasik (3D tidak didukung)' : 'klasik 2D'); }
   $('btn-tampilan').onclick = function () { tampilan = F.d3 ? '2d' : '3d'; F.mulai3D(tampilan === '3d'); labelTampilan(); simpanSetelan(); };
-  $('btn-besok').onclick = mulaiHari;
+  $('btn-besok').onclick = bukaHari;
   $('btn-lagi').onclick = function () { g.p = null; g.layar = 'judul'; tampil(); };
   $('btn-suara').onclick = function () { suaraInit(); suaraMute(!mute); };
 
@@ -2558,7 +2598,7 @@
     jawab: function (terima) { tutupTawaran(terima); return g.layar; },
     boost: function () { return g.boost; },
     zoom: function (z) { if (z) aturZoom(z); return g.zoom; },
-    musik: function () { return { lagu: laguId, jalan: !!M.timer, langkah: M.langkah }; },
+    musik: function () { return { lagu: laguId, jalan: !!M.timer, langkah: M.langkah, berkas: B.id, status: B.status, durasi: B.src ? B.src.buffer.duration : 0, S: S, B: B }; },
     keKafe: function () { g.p.uang += C.tahap[3].biaya; if (g.layar !== 'malam') { sampaiMalamKafe(); } g.p.tahap = 2; tabAktif = 'tahap'; beli('tahap', 'kafe'); return g.layar; },
     kafe: function () { return { kafe: g.p.kafe, staf: g.p.staf, stok: g.p.stok, iklan: g.p.iklan, meja: g.meja, target: g.target, kapasitas: kapasitas(), legenda: !!g.p.legenda }; },
     beliStok: function (id, n) { return beliStok(id, n); },
