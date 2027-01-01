@@ -12,14 +12,16 @@
     { gambar: 'c.jpg', url: GH + 'ti35-1ipi-t3en/', nama: 'Toko Komputer', ajak: 'Main Toko Komputer' },
     { gambar: 'b.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Lihat semua game' },
     { gambar: 'd.jpg', url: GH + 'wm9d-83sq-y1cx/', nama: 'Amajing Defender', ajak: 'Main Amajing Defender' },
-    { gambar: 'f.jpg', hp: 'f-hp.jpg', url: GH + 'dunia-awal/', nama: 'Dunia Awal', ajak: 'Main Dunia Awal' },
+    { gambar: 'f.jpg', url: GH + 'dunia-awal/', nama: 'Dunia Awal', ajak: 'Main Dunia Awal' },
     { gambar: 'h.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Buka Amajing Portal' },
     { gambar: 'e.jpg', url: GH + '5gcx-64k1-i1w1/', nama: 'Ojek Hujan', ajak: 'Main Ojek Hujan' },
     { gambar: 'i.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Buka Amajing Portal' },
+    { gambar: 'l.jpg', url: GH + '9g6v-wpau-xb59/', nama: 'Ngebut Malang', ajak: 'Main Ngebut Malang' },
     { gambar: 'j.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Jelajahi portal' }
   ];
   var KUNCI = 'amj-warung-kopi-naik-kelas-banner', urut = 0;
   try { urut = +localStorage.getItem(KUNCI) || 0; } catch (e) { /* abaikan */ }
+  var DIAM = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
   function $(i) { return document.getElementById(i); }
 
   window.IKLAN = {
@@ -50,11 +52,15 @@
 
   // Waktu hanya berjalan saat halaman terlihat, jadi pindah tab tidak menghabiskan iklan.
   function putar(o, selesai, batal) {
-    var el = $('iklan'), a = $('iklan-banner'), img = $('iklan-gambar'), hp = $('iklan-gambar-hp'), ajak = $('iklan-ajak'), hitung = $('iklan-hitung'), tutup = $('iklan-tutup'), bar = $('iklan-bar');
+    var el = $('iklan'), a = $('iklan-banner'), img = $('iklan-gambar'), vid = $('iklan-video'), ajak = $('iklan-ajak'), hitung = $('iklan-hitung'), tutup = $('iklan-tutup'), bar = $('iklan-bar');
     var lewat = 0, ganti = 0, akhir = performance.now(), beres = false;
     function pasang() {
+      vid.muted = true; vid.onplaying = function () { vid.hidden = false; };
       var b = BANNER[urut % BANNER.length], n = BANNER[(urut + 1) % BANNER.length]; urut = (urut + 1) % BANNER.length;
-      hp.srcset = AKAR + (b.hp || b.gambar); img.src = AKAR + b.gambar; img.alt = b.nama + ', gratis di Amajing Portal';
+      // video pendek bernama sama menutupi gambar begitu siap; gagal, hemat data, atau kurangi gerakan = gambar saja
+      vid.hidden = true;
+      if (!DIAM) { vid.src = AKAR + b.gambar.replace('.jpg', '.mp4'); var pr = vid.play(); if (pr && pr.catch) pr.catch(function () { /* abaikan */ }); }
+      img.src = AKAR + b.gambar; img.alt = b.nama + ', gratis di Amajing Portal';
       a.href = ajak.href = b.url; ajak.textContent = b.ajak;
       a.classList.remove('masuk'); void a.offsetWidth; a.classList.add('masuk');
       new Image().src = AKAR + n.gambar;
@@ -66,7 +72,7 @@
       if (o.hadiah) { hitung.textContent = boleh ? 'Selesai!' : 'Hadiah dalam ' + sisa + ' detik'; tutup.textContent = boleh ? 'Ambil hadiah' : 'Lewati (tanpa hadiah)'; tutup.disabled = false; }
       else { hitung.textContent = boleh ? 'Lanjut otomatis dalam ' + Math.max(0, Math.ceil(o.total - lewat)) + ' detik' : 'Bisa dilewati dalam ' + sisa + ' detik'; tutup.textContent = 'Lanjut buka warung'; tutup.disabled = !boleh; }
     }
-    function selesaikan() { if (beres) return; beres = true; clearInterval(id); el.hidden = true; if (lewat >= o.wajib) selesai(); else batal('Video dilewati, hadiah batal.'); }
+    function selesaikan() { if (beres) return; beres = true; clearInterval(id); vid.pause(); el.hidden = true; if (lewat >= o.wajib) selesai(); else batal('Video dilewati, hadiah batal.'); }
     function tik() {
       var kini = performance.now(), d = Math.min(1.2, (kini - akhir) / 1000); akhir = kini; if (document.hidden) return;
       lewat += d; ganti += d;

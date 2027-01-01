@@ -41,6 +41,10 @@ window.CONFIG = {
   peluangBooster: 0.6,       // peluang tawaran booster (sisanya tawaran modal) [0, 1]
   iklanContohDetik: 15,      // panjang video contoh selama belum ada jaringan iklan [3, 30]
 
+  // --- musik latar (game/musik/*.mp3) ---
+  musikKeras: 0.25,          // penguatan berkas lagu terhadap efek suara [0.1, 1]
+  musikPudarDetik: 1.2,      // lama lagu masuk/keluar saat berganti [0, 5]
+
   // --- iklan selingan sebelum hari baru dibuka (promosi Amajing Portal) ---
   selinganMulaiHari: 3,      // pertama kali tayang sebelum hari ke- [2, 30]
   selinganTiapHari: 3,       // lalu tiap sekian hari; 0 = tidak pernah [0, 10]
