@@ -8,7 +8,7 @@
   var SKRIP = document.currentScript && document.currentScript.src || '', AKAR = SKRIP.replace(/[^\/]*$/, '') + 'ads/'; // ikut folder versi di dist
   var BANNER = [
     { gambar: 'k.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Buka Amajing Portal' },
-    { gambar: 'a.jpg', url: GH + 'Gamebalap/', nama: 'Neon Rush', ajak: 'Main Neon Rush' },
+    { gambar: 'a.jpg', url: GH + 'Gamebalap/?map=malang', nama: 'Neon Rush', ajak: 'Main Neon Rush' },
     { gambar: 'c.jpg', url: GH + 'ti35-1ipi-t3en/', nama: 'Toko Komputer', ajak: 'Main Toko Komputer' },
     { gambar: 'b.jpg', url: PORTAL, nama: 'Amajing Portal', ajak: 'Lihat semua game' },
     { gambar: 'd.jpg', url: GH + 'wm9d-83sq-y1cx/', nama: 'Amajing Defender', ajak: 'Main Amajing Defender' },
